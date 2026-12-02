@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 const menuItems = [
-  { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { name: "Our Products", href: "/admin", icon: LayoutDashboard },
   { name: "Members", href: "/admin/members", icon: Users },
   { name: "Activities", href: "/admin/activities", icon: Activity },
   { name: "Events", href: "/admin/events", icon: CalendarDays },
