@@ -39,7 +39,8 @@ export default function GalleryPage() {
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All Photos");
+  const [selectedCategory, setSelectedCategory] =
+    useState("All Photos");
   const [selectedPhoto, setSelectedPhoto] =
     useState<GalleryPhoto | null>(null);
 
@@ -50,40 +51,15 @@ export default function GalleryPage() {
     try {
       const supabase = createClient();
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      let canViewMembersOnly = false;
-
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("role, approval_status")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        canViewMembersOnly =
-          profile?.approval_status === "approved" ||
-          profile?.role === "admin" ||
-          profile?.role === "creator";
-      }
-
-      let query = supabase
+      // Gallery RLS policy handles public/member/admin access.
+      // Do not query profiles from the browser.
+      const { data, error: queryError } = await supabase
         .from("gallery_items")
         .select(
           "id, title, description, category, image_path, visibility, is_published, created_at"
         )
-        .eq("is_published", true);
-
-      if (!canViewMembersOnly) {
-        query = query.eq("visibility", "public");
-      }
-
-      const { data, error: queryError } = await query.order(
-        "created_at",
-        { ascending: false }
-      );
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
 
       if (queryError) throw queryError;
 
@@ -140,7 +116,6 @@ export default function GalleryPage() {
 
       <main className="min-h-screen bg-[#080808] px-6 pb-24 pt-40">
         <div className="mx-auto max-w-7xl">
-
           {/* HEADER */}
           <div className="max-w-3xl">
             <p className="text-sm font-semibold uppercase tracking-[0.35em] text-[#D9A441]">
@@ -250,7 +225,7 @@ export default function GalleryPage() {
             </div>
           )}
 
-          {/* SELECTED CATEGORY */}
+          {/* GALLERY */}
           {!loading && !error && (
             <section className="mt-12">
               <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
