@@ -29,16 +29,52 @@ type Profile = {
   approval_status: string | null;
   avatar_url: string | null;
   age: number | null;
+  date_of_birth: string | null;
   address: string | null;
   created_at: string | null;
 };
+
+function calculateAge(dateOfBirth: string | null) {
+  if (!dateOfBirth) return null;
+
+  const birthDate = new Date(`${dateOfBirth}T00:00:00`);
+  const today = new Date();
+
+  if (Number.isNaN(birthDate.getTime()) || birthDate > today) {
+    return null;
+  }
+
+  let age = today.getFullYear() - birthDate.getFullYear();
+
+  const birthdayNotReached =
+    today.getMonth() < birthDate.getMonth() ||
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() < birthDate.getDate());
+
+  if (birthdayNotReached) age--;
+
+  return age;
+}
+
+function formatBirthday(dateOfBirth: string | null) {
+  if (!dateOfBirth) return "Not provided";
+
+  const date = new Date(`${dateOfBirth}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) return "Not provided";
+
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
 
 export default function ProfilePage() {
   const router = useRouter();
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [fullName, setFullName] = useState("");
-  const [age, setAge] = useState("");
   const [address, setAddress] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -70,7 +106,7 @@ export default function ProfilePage() {
     const { data, error: profileError } = await supabase
       .from("profiles")
       .select(
-        "id, full_name, email, role, approval_status, avatar_url, age, address, created_at"
+        "id, full_name, email, role, approval_status, avatar_url, age, date_of_birth, address, created_at"
       )
       .eq("id", user.id)
       .single();
@@ -83,7 +119,6 @@ export default function ProfilePage() {
 
     setProfile(data as Profile);
     setFullName(data.full_name || "");
-    setAge(data.age === null ? "" : String(data.age));
     setAddress(data.address || "");
     setLoading(false);
   }
@@ -93,16 +128,6 @@ export default function ProfilePage() {
 
     if (!fullName.trim()) {
       setError("Please enter your full name.");
-      return;
-    }
-
-    const parsedAge = age.trim() === "" ? null : Number(age);
-
-    if (
-      parsedAge !== null &&
-      (!Number.isInteger(parsedAge) || parsedAge < 1 || parsedAge > 120)
-    ) {
-      setError("Please enter a valid age between 1 and 120.");
       return;
     }
 
@@ -121,7 +146,6 @@ export default function ProfilePage() {
       .from("profiles")
       .update({
         full_name: fullName.trim(),
-        age: parsedAge,
         address: address.trim() || null,
       })
       .eq("id", profile.id);
@@ -135,7 +159,6 @@ export default function ProfilePage() {
     setProfile({
       ...profile,
       full_name: fullName.trim(),
-      age: parsedAge,
       address: address.trim() || null,
     });
 
@@ -191,9 +214,7 @@ export default function ProfilePage() {
 
     const { error: updateError } = await supabase
       .from("profiles")
-      .update({
-        avatar_url: publicUrl,
-      })
+      .update({ avatar_url: publicUrl })
       .eq("id", profile.id);
 
     if (updateError) {
@@ -227,6 +248,8 @@ export default function ProfilePage() {
   const statusColor = isApproved
     ? "text-green-400"
     : "text-yellow-400";
+
+  const calculatedAge = calculateAge(profile?.date_of_birth || null);
 
   if (loading) {
     return (
@@ -276,11 +299,9 @@ export default function ProfilePage() {
           <p className="text-xs font-bold tracking-[0.3em] text-[#D9A441]">
             MEMBER AREA
           </p>
-
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">
             My Profile
           </h1>
-
           <p className="mt-3 text-sm text-gray-400">
             Manage your personal information and membership details.
           </p>
@@ -342,7 +363,6 @@ export default function ProfilePage() {
                 ) : (
                   <Clock size={15} className="text-yellow-400" />
                 )}
-
                 <span className={`text-xs font-semibold ${statusColor}`}>
                   {statusText}
                 </span>
@@ -410,13 +430,11 @@ export default function ProfilePage() {
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Full Name
                 </label>
-
                 <div className="relative">
                   <UserRound
                     size={18}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-[#D9A441]"
                   />
-
                   <input
                     type="text"
                     value={fullName}
@@ -427,29 +445,44 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              {/* Age */}
+              {/* Automatically Calculated Age */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Age
                 </label>
-
                 <div className="relative">
                   <CalendarDays
                     size={18}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-[#D9A441]"
                   />
-
-                  <input
-                    type="number"
-                    min="1"
-                    max="120"
-                    step="1"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    placeholder="Enter your age"
-                    className="w-full rounded-xl border border-white/10 bg-[#080808] py-4 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-[#D9A441]/70"
-                  />
+                  <div className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-4 pl-12 pr-4 text-sm text-gray-300">
+                    {calculatedAge !== null
+                      ? `${calculatedAge} years old`
+                      : "Birthday not available"}
+                  </div>
                 </div>
+                <p className="mt-2 text-xs text-gray-500">
+                  Age is automatically calculated from your date of birth.
+                </p>
+              </div>
+
+              {/* Date of Birth */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Date of Birth
+                </label>
+                <div className="relative">
+                  <CalendarDays
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#D9A441]"
+                  />
+                  <div className="w-full rounded-xl border border-white/10 bg-white/[0.03] py-4 pl-12 pr-4 text-sm text-gray-300">
+                    {formatBirthday(profile.date_of_birth)}
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-gray-500">
+                  Your date of birth is provided during registration and cannot be changed here.
+                </p>
               </div>
 
               {/* Address */}
@@ -457,13 +490,11 @@ export default function ProfilePage() {
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Address
                 </label>
-
                 <div className="relative">
                   <MapPin
                     size={18}
                     className="absolute left-4 top-4 text-[#D9A441]"
                   />
-
                   <textarea
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
@@ -473,7 +504,6 @@ export default function ProfilePage() {
                     className="w-full resize-y rounded-xl border border-white/10 bg-[#080808] py-4 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-[#D9A441]/70"
                   />
                 </div>
-
                 <p className="mt-2 text-xs text-gray-600">
                   {address.length}/500 characters
                 </p>
@@ -484,13 +514,11 @@ export default function ProfilePage() {
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Email Address
                 </label>
-
                 <div className="relative">
                   <Mail
                     size={18}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
                   />
-
                   <input
                     type="email"
                     value={profile.email || ""}
@@ -498,7 +526,6 @@ export default function ProfilePage() {
                     className="w-full cursor-not-allowed rounded-xl border border-white/10 bg-white/[0.03] py-4 pl-12 pr-4 text-sm text-gray-500 outline-none"
                   />
                 </div>
-
                 <p className="mt-2 text-xs text-gray-600">
                   Email address cannot be changed here.
                 </p>
@@ -509,7 +536,6 @@ export default function ProfilePage() {
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Membership Status
                 </label>
-
                 <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#080808] px-4 py-4">
                   <ShieldCheck size={19} className={statusColor} />
                   <span className={`text-sm font-medium ${statusColor}`}>
@@ -530,7 +556,6 @@ export default function ProfilePage() {
                   ) : (
                     <Save size={18} />
                   )}
-
                   {saving ? "Saving Changes..." : "Save Changes"}
                 </button>
               </div>
