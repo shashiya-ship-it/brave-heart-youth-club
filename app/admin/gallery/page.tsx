@@ -205,7 +205,7 @@ export default function AdminGalleryPage() {
         continue;
       }
 
-      if (file.size > 10 * 1024 * 1024) {
+      if (file.size > 50 * 1024 * 1024) {
         setError(`${file.name} exceeds the 10MB limit.`);
         continue;
       }
@@ -815,7 +815,7 @@ export default function AdminGalleryPage() {
                       : "Click to select image files"}
                   </span>
                   <span className="mt-1 text-xs text-gray-500">
-                    JPG, PNG, WEBP • Maximum 10MB per image
+                    JPG, PNG, WEBP • Maximum 50MB per image
                   </span>
 
                   <input
