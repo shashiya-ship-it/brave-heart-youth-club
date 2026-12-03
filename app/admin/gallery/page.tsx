@@ -347,17 +347,28 @@ export default function AdminGalleryPage() {
       resetForm();
       await loadPhotos();
     } catch (err: unknown) {
-      console.error("GALLERY SAVE ERROR:", err);
+  console.error("GALLERY SAVE ERROR:", err);
 
-      const message =
-        typeof err === "object" &&
-        err !== null &&
-        "message" in err
-          ? String(err.message)
-          : "Something went wrong.";
+  let message = "Unknown error";
 
-      setError(message);
-    } finally {
+  if (err instanceof Error) {
+    message = err.message;
+  } else if (typeof err === "string") {
+    message = err;
+  } else if (err && typeof err === "object") {
+    const errorObject = err as Record<string, unknown>;
+
+    message = String(
+      errorObject.message ||
+      errorObject.error_description ||
+      errorObject.error ||
+      errorObject.details ||
+      JSON.stringify(errorObject)
+    );
+  }
+
+  setError(`Upload failed: ${message}`);
+} finally {
       setSaving(false);
     }
   }
