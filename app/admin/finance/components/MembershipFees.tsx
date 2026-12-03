@@ -11,6 +11,7 @@ import {
   Wallet,
   ShieldCheck,
   Crown,
+  Undo2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -112,7 +113,9 @@ export default function MembershipFees() {
     loadData();
   }, [loadData]);
 
-  const paidMemberIds = new Set(payments.map((payment) => payment.member_id));
+  const paidMemberIds = new Set(
+    payments.map((payment) => payment.member_id)
+  );
 
   const paidCount = members.filter((member) =>
     paidMemberIds.has(member.id)
@@ -173,6 +176,48 @@ export default function MembershipFees() {
     setActionId(null);
   }
 
+  async function undoPayment(member: Member, payment: Payment) {
+    if (actionId !== null) return;
+
+    const monthLabel = new Date(
+      `${selectedMonth}-01T00:00:00`
+    ).toLocaleDateString("en-GB", {
+      month: "long",
+      year: "numeric",
+    });
+
+    const confirmed = window.confirm(
+      `Are you sure you want to undo the membership payment of ${member.full_name} for ${monthLabel}?\n\nLKR ${payment.amount} will also be removed from Finance Income.\n\nThis person will become Unpaid again.`
+    );
+
+    if (!confirmed) return;
+
+    setActionId(member.id);
+    setError("");
+    setMessage("");
+
+    const supabase = createClient();
+
+    const { error: undoError } = await supabase.rpc(
+      "undo_membership_fee_payment",
+      {
+        p_payment_id: payment.id,
+      }
+    );
+
+    if (undoError) {
+      setError(undoError.message);
+    } else {
+      setMessage(
+        `Payment for ${member.full_name} has been successfully undone. The related Finance Income transaction has also been removed.`
+      );
+
+      await loadData();
+    }
+
+    setActionId(null);
+  }
+
   return (
     <section className="mt-10 space-y-6">
       {/* Header */}
@@ -193,7 +238,7 @@ export default function MembershipFees() {
 
         <button
           onClick={loadData}
-          disabled={loading}
+          disabled={loading || actionId !== null}
           className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-gray-300 transition hover:border-[#D9A441] hover:text-[#D9A441] disabled:opacity-50"
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
@@ -315,7 +360,7 @@ export default function MembershipFees() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
+            <table className="w-full min-w-[950px] text-left text-sm">
               <thead className="bg-white/[0.03] text-xs text-gray-500">
                 <tr>
                   <th className="p-5">PERSON</th>
@@ -391,10 +436,19 @@ export default function MembershipFees() {
                       </td>
 
                       <td className="p-5">
-                        {isPaid ? (
-                          <span className="text-xs font-semibold text-green-400">
-                            Payment Recorded
-                          </span>
+                        {isPaid && payment ? (
+                          <button
+                            onClick={() => undoPayment(member, payment)}
+                            disabled={isBusy || actionId !== null}
+                            className="inline-flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isBusy ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <Undo2 size={14} />
+                            )}
+                            Undo Payment
+                          </button>
                         ) : (
                           <button
                             onClick={() => confirmPayment(member)}
@@ -426,9 +480,10 @@ export default function MembershipFees() {
         </p>
         <p className="mt-2 text-xs leading-6 text-gray-400">
           When a payment is confirmed, LKR 50 is automatically recorded as
-          Membership Fees income in Finance. This applies to Members, Admins
-          and Creator. Duplicate payments for the same person and month are
-          prevented by the database.
+          Membership Fees income in Finance. If a payment is undone, its
+          related Finance Income transaction is also removed. This applies
+          to Members, Admins and Creator. Duplicate payments for the same
+          person and month are prevented by the database.
         </p>
       </div>
     </section>
