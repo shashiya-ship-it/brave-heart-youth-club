@@ -159,7 +159,7 @@ export default function MembersPage() {
         volunteer_interest,
         application_submitted_at
       `)
-      .in("role", ["member", "admin"])
+      .in("role", ["member", "admin", "creator"])
       .order("created_at", { ascending: false });
 
     if (fetchError) {
@@ -304,6 +304,71 @@ export default function MembersPage() {
       );
 
       await loadMembers();
+    }
+
+    setActionId(null);
+  }
+
+  // Update Admin / Creator WhatsApp Phone Number
+  async function updatePhoneNumber(member: Member) {
+    const newPhone = window.prompt(
+      `Enter WhatsApp phone number for ${member.full_name}:`,
+      member.phone_number || ""
+    );
+
+    if (newPhone === null) return;
+
+    const cleanedPhone = newPhone.trim();
+
+    if (
+      cleanedPhone &&
+      !/^[+0-9\s()-]{7,20}$/.test(cleanedPhone)
+    ) {
+      setError("Please enter a valid phone number.");
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `Save this WhatsApp phone number for ${member.full_name}?`
+      )
+    ) {
+      return;
+    }
+
+    setActionId(member.id);
+    setMessage("");
+    setError("");
+
+    const supabase = createClient();
+
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({
+        phone_number: cleanedPhone || null,
+      })
+      .eq("id", member.id)
+      .in("role", ["admin", "creator"]);
+
+    if (updateError) {
+      setError(
+        `Phone number update failed: ${updateError.message}`
+      );
+    } else {
+      setMembers((previous) =>
+        previous.map((item) =>
+          item.id === member.id
+            ? {
+                ...item,
+                phone_number: cleanedPhone || null,
+              }
+            : item
+        )
+      );
+
+      setMessage(
+        `WhatsApp phone number for ${member.full_name} updated successfully.`
+      );
     }
 
     setActionId(null);
@@ -511,6 +576,7 @@ export default function MembersPage() {
                         <p className="font-semibold text-white">
                           {member.full_name}
                         </p>
+
                         <p className="mt-1 text-xs text-gray-500">
                           {member.email || "No email"}
                         </p>
@@ -530,10 +596,12 @@ export default function MembersPage() {
                               <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#D9A441]">
                                 Personal Information
                               </p>
+
                               <p className="text-gray-300">
                                 Name: {member.first_name || "—"}{" "}
                                 {member.last_name || ""}
                               </p>
+
                               <p className="mt-1 flex items-center gap-2 text-gray-400">
                                 <CalendarDays size={13} />
                                 DOB: {formatDate(member.date_of_birth)}
@@ -595,9 +663,18 @@ export default function MembersPage() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-gray-600">
-                            Administrator account
-                          </span>
+                          <div className="space-y-3 text-xs">
+                            <p className="text-gray-400">
+                              {member.role === "creator"
+                                ? "Creator account"
+                                : "Administrator account"}
+                            </p>
+
+                            <p className="flex items-center gap-2 text-gray-400">
+                              <Phone size={13} />
+                              {member.phone_number || "Phone not provided"}
+                            </p>
+                          </div>
                         )}
                       </td>
 
@@ -624,7 +701,9 @@ export default function MembersPage() {
                           </span>
                         ) : (
                           <span className="rounded-full bg-[#D9A441]/10 px-3 py-1 text-xs font-semibold text-[#D9A441]">
-                            Administrator
+                            {member.role === "creator"
+                              ? "Creator"
+                              : "Administrator"}
                           </span>
                         )}
                       </td>
@@ -648,6 +727,7 @@ export default function MembersPage() {
                             ) : (
                               <EyeOff size={14} />
                             )}
+
                             {member.show_on_members ? "Visible" : "Hidden"}
                           </button>
                         ) : (
@@ -660,6 +740,31 @@ export default function MembersPage() {
                       {/* Actions */}
                       <td className="p-5">
                         <div className="flex min-w-[175px] flex-col items-start gap-2">
+
+                          {/* Admin / Creator Phone Number */}
+                          {(member.role === "admin" ||
+                            member.role === "creator") && (
+                            <button
+                              onClick={() => updatePhoneNumber(member)}
+                              disabled={isBusy}
+                              className="flex items-center gap-2 rounded-lg border border-[#D9A441]/20 bg-[#D9A441]/10 px-3 py-2 text-xs font-semibold text-[#D9A441] transition hover:bg-[#D9A441] hover:text-black disabled:opacity-50"
+                            >
+                              {isBusy ? (
+                                <Loader2
+                                  size={14}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <Phone size={14} />
+                              )}
+
+                              {member.phone_number
+                                ? "Update Phone"
+                                : "Add Phone"}
+                            </button>
+                          )}
+
+                          {/* Member Actions */}
                           {isMember && (
                             <>
                               {member.approval_status !== "approved" && (
@@ -718,6 +823,7 @@ export default function MembersPage() {
                             </>
                           )}
 
+                          {/* Admin Actions */}
                           {member.role === "admin" && (
                             <>
                               <span className="flex items-center gap-1 rounded-lg bg-[#D9A441]/10 px-3 py-2 text-xs font-semibold text-[#D9A441]">
@@ -746,6 +852,14 @@ export default function MembersPage() {
                               )}
                             </>
                           )}
+
+                          {/* Creator Label */}
+                          {member.role === "creator" && (
+                            <span className="flex items-center gap-1 rounded-lg bg-[#D9A441]/10 px-3 py-2 text-xs font-semibold text-[#D9A441]">
+                              <Crown size={14} />
+                              Creator
+                            </span>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -764,15 +878,19 @@ export default function MembersPage() {
             className="mt-0.5 shrink-0 text-[#D9A441]"
             size={19}
           />
+
           <div>
             <h4 className="text-sm font-semibold text-[#D9A441]">
               Membership Verification & Role Permissions
             </h4>
+
             <p className="mt-2 text-xs leading-6 text-gray-400">
               Admins and the Creator can verify or reject membership
               applications. Only verified and visible members should appear
               in the public Active Members directory. Only the Creator can
               promote members to Admin or demote Admins back to Members.
+              Admin and Creator WhatsApp contact numbers can be managed
+              from this section.
             </p>
           </div>
         </div>

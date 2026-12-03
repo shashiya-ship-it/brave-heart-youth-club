@@ -19,6 +19,9 @@ import {
   Contact,
   Menu,
   X,
+  MessageCircle,
+  Sparkles,
+  FileText,
 } from "lucide-react";
 
 const menuItems = [
@@ -29,6 +32,21 @@ const menuItems = [
   { name: "Gallery", href: "/admin/gallery", icon: Images },
   { name: "Orders", href: "/admin/orders", icon: ShoppingCart },
   { name: "Messages", href: "/admin/messages", icon: MessageSquare },
+  {
+    name: "WhatsApp Announcements",
+    href: "/admin/whatsapp",
+    icon: MessageCircle,
+  },
+  {
+    name: "AI Assistant",
+    href: "/admin/ai-assistant",
+    icon: Sparkles,
+  },
+  {
+    name: "Reports",
+    href: "/admin/reports",
+    icon: FileText,
+  },
   { name: "Contact Settings", href: "/admin/contact", icon: Contact },
   { name: "Finance", href: "/admin/finance", icon: Wallet },
 ];
@@ -50,8 +68,7 @@ export default function AdminSidebar({ onLogout }: AdminSidebarProps) {
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside className="fixed left-0 top-0 hidden h-screen w-64 border-r border-white/10 bg-[#101010] p-7 lg:block">
+      <aside className="fixed left-0 top-0 hidden h-screen w-64 overflow-y-auto border-r border-white/10 bg-[#101010] p-7 lg:block">
         <Link href="/" className="text-xl font-bold tracking-wider text-[#D9A441]">
           BRAVE HEART
           <span className="mt-1 block text-xs font-normal tracking-[0.2em] text-gray-500">
@@ -84,9 +101,7 @@ export default function AdminSidebar({ onLogout }: AdminSidebarProps) {
           })}
         </nav>
 
-        <div className="absolute bottom-24 left-7 right-7">
-          <div className="mb-5 border-t border-white/10" />
-
+        <div className="mt-10 border-t border-white/10 pt-5">
           <Link
             href="/"
             className="flex items-center gap-3 rounded-xl border border-[#D9A441]/20 bg-[#D9A441]/5 px-4 py-3 text-sm font-semibold text-[#D9A441] transition hover:bg-[#D9A441] hover:text-black"
@@ -95,19 +110,18 @@ export default function AdminSidebar({ onLogout }: AdminSidebarProps) {
             Back to Website
             <Globe size={15} className="ml-auto opacity-60" />
           </Link>
-        </div>
 
-        <button
-          type="button"
-          onClick={onLogout}
-          className="absolute bottom-8 flex items-center gap-3 text-sm text-gray-400 transition hover:text-red-400"
-        >
-          <LogOut size={18} />
-          Sign Out
-        </button>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="mt-6 flex items-center gap-3 text-sm text-gray-400 transition hover:text-red-400"
+          >
+            <LogOut size={18} />
+            Sign Out
+          </button>
+        </div>
       </aside>
 
-      {/* Mobile Navigation */}
       <div className="relative z-50 border-b border-white/10 bg-[#101010] lg:hidden">
         <div className="flex items-center justify-between px-5 py-4">
           <Link
@@ -117,7 +131,7 @@ export default function AdminSidebar({ onLogout }: AdminSidebarProps) {
           >
             BRAVE HEART
             <span className="mt-0.5 block text-[10px] font-normal tracking-[0.2em] text-gray-500">
-              YOUTH CLUB · MANAGEMENT
+              YOUTH CLUB • MANAGEMENT
             </span>
           </Link>
 

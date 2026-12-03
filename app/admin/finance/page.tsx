@@ -13,12 +13,12 @@ import {
   Trash2,
   X,
   Loader2,
-  CalendarDays,
   ArrowUpRight,
   ArrowDownRight,
   Receipt,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import MembershipFees from "./components/MembershipFees";
 
 type Transaction = {
   id: string;
@@ -33,7 +33,6 @@ type Transaction = {
 
 const categories = {
   income: [
-    "Membership Fees",
     "Donations",
     "Fundraising",
     "Sponsorship",
@@ -55,7 +54,7 @@ const emptyForm = {
   type: "income" as "income" | "expense",
   title: "",
   amount: "",
-  category: "Membership Fees",
+  category: "Donations",
   description: "",
   transaction_date: new Date().toISOString().split("T")[0],
 };
@@ -145,19 +144,31 @@ export default function FinancePage() {
 
   function openAddForm(type: "income" | "expense") {
     setEditingId(null);
+
     setForm({
       ...emptyForm,
       type,
-      category:
-        type === "income" ? "Membership Fees" : "Club Activities",
+      category: type === "income" ? "Donations" : "Club Activities",
     });
+
     setError("");
     setSuccess("");
     setShowForm(true);
   }
 
   function openEditForm(item: Transaction) {
+    if (
+      item.category === "Membership Fees" &&
+      item.description?.includes("Payment ID:")
+    ) {
+      setError(
+        "Membership fee transactions must be managed through Membership Fees."
+      );
+      return;
+    }
+
     setEditingId(item.id);
+
     setForm({
       type: item.type,
       title: item.title,
@@ -166,6 +177,7 @@ export default function FinancePage() {
       description: item.description || "",
       transaction_date: item.transaction_date,
     });
+
     setError("");
     setSuccess("");
     setShowForm(true);
@@ -183,6 +195,13 @@ export default function FinancePage() {
 
     if (!Number.isFinite(amount) || amount <= 0) {
       setError("Enter a valid amount greater than zero.");
+      return;
+    }
+
+    if (form.category === "Membership Fees") {
+      setError(
+        "Membership fee payments must be recorded through Membership Fees Management."
+      );
       return;
     }
 
@@ -219,10 +238,23 @@ export default function FinancePage() {
     setShowForm(false);
     setEditingId(null);
     setForm(emptyForm);
+
     await fetchTransactions();
   }
 
   async function deleteTransaction(id: string) {
+    const item = transactions.find((transaction) => transaction.id === id);
+
+    if (
+      item?.category === "Membership Fees" &&
+      item.description?.includes("Payment ID:")
+    ) {
+      setError(
+        "This payment is managed by Membership Fees and cannot be deleted here."
+      );
+      return;
+    }
+
     const confirmed = window.confirm(
       "Are you sure you want to delete this transaction? This action cannot be undone."
     );
@@ -241,6 +273,13 @@ export default function FinancePage() {
 
     setSuccess("Transaction deleted successfully.");
     await fetchTransactions();
+  }
+
+  function isMembershipFeeTransaction(item: Transaction) {
+    return (
+      item.category === "Membership Fees" &&
+      Boolean(item.description?.includes("Payment ID:"))
+    );
   }
 
   function formatMoney(value: number) {
@@ -262,6 +301,7 @@ export default function FinancePage() {
   return (
     <div className="min-h-screen bg-[#080808] px-4 py-8 text-[#F5F1E8] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
+
         {/* Header */}
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
@@ -343,6 +383,7 @@ export default function FinancePage() {
                 Record money received by the club.
               </p>
             </div>
+
             <div className="rounded-xl bg-green-500/15 p-3 text-green-400 transition group-hover:scale-110">
               <Plus size={22} />
             </div>
@@ -360,11 +401,15 @@ export default function FinancePage() {
                 Record money spent by the club.
               </p>
             </div>
+
             <div className="rounded-xl bg-red-500/15 p-3 text-red-400 transition group-hover:scale-110">
               <Plus size={22} />
             </div>
           </button>
         </div>
+
+        {/* Membership Fees */}
+        <MembershipFees />
 
         {/* Transactions */}
         <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111111]">
@@ -419,6 +464,7 @@ export default function FinancePage() {
                   size={17}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30"
                 />
+
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -449,7 +495,9 @@ export default function FinancePage() {
               <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-[#D9A441]">
                 <Receipt size={32} />
               </div>
+
               <h3 className="text-lg font-bold">No Transactions Found</h3>
+
               <p className="mt-2 max-w-sm text-sm text-white/40">
                 No financial records match your search. Add your first income
                 or expense to get started.
@@ -473,9 +521,13 @@ export default function FinancePage() {
 
                   <tbody className="divide-y divide-white/[0.06]">
                     {filteredTransactions.map((item) => (
-                      <tr key={item.id} className="transition hover:bg-white/[0.025]">
+                      <tr
+                        key={item.id}
+                        className="transition hover:bg-white/[0.025]"
+                      >
                         <td className="px-6 py-5">
                           <p className="font-bold">{item.title}</p>
+
                           {item.description && (
                             <p className="mt-1 max-w-xs truncate text-xs text-white/35">
                               {item.description}
@@ -507,22 +559,30 @@ export default function FinancePage() {
                         </td>
 
                         <td className="px-6 py-5">
-                          <div className="flex justify-end gap-2">
-                            <ActionButton
-                              label="Edit"
-                              onClick={() => openEditForm(item)}
-                            >
-                              <Pencil size={15} />
-                            </ActionButton>
+                          {isMembershipFeeTransaction(item) ? (
+                            <div className="flex justify-end">
+                              <span className="rounded-lg border border-[#D9A441]/20 bg-[#D9A441]/10 px-3 py-2 text-xs font-semibold text-[#D9A441]">
+                                Membership Fee
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="flex justify-end gap-2">
+                              <ActionButton
+                                label="Edit"
+                                onClick={() => openEditForm(item)}
+                              >
+                                <Pencil size={15} />
+                              </ActionButton>
 
-                            <ActionButton
-                              label="Delete"
-                              danger
-                              onClick={() => deleteTransaction(item.id)}
-                            >
-                              <Trash2 size={15} />
-                            </ActionButton>
-                          </div>
+                              <ActionButton
+                                label="Delete"
+                                danger
+                                onClick={() => deleteTransaction(item.id)}
+                              >
+                                <Trash2 size={15} />
+                              </ActionButton>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -544,8 +604,15 @@ export default function FinancePage() {
                           {item.category}
                         </p>
                       </div>
+
                       <TypeBadge type={item.type} />
                     </div>
+
+                    {isMembershipFeeTransaction(item) && (
+                      <p className="mt-2 text-[11px] text-[#D9A441]">
+                        Automatically recorded membership payment
+                      </p>
+                    )}
 
                     <div className="mt-4 flex items-center justify-between gap-3">
                       <div>
@@ -559,26 +626,34 @@ export default function FinancePage() {
                           {item.type === "income" ? "+" : "-"}
                           {formatMoney(Number(item.amount))}
                         </p>
+
                         <p className="mt-1 text-xs text-white/40">
                           {formatDate(item.transaction_date)}
                         </p>
                       </div>
 
-                      <div className="flex gap-2">
-                        <ActionButton
-                          label="Edit"
-                          onClick={() => openEditForm(item)}
-                        >
-                          <Pencil size={15} />
-                        </ActionButton>
-                        <ActionButton
-                          label="Delete"
-                          danger
-                          onClick={() => deleteTransaction(item.id)}
-                        >
-                          <Trash2 size={15} />
-                        </ActionButton>
-                      </div>
+                      {isMembershipFeeTransaction(item) ? (
+                        <span className="text-xs font-semibold text-[#D9A441]">
+                          Managed automatically
+                        </span>
+                      ) : (
+                        <div className="flex gap-2">
+                          <ActionButton
+                            label="Edit"
+                            onClick={() => openEditForm(item)}
+                          >
+                            <Pencil size={15} />
+                          </ActionButton>
+
+                          <ActionButton
+                            label="Delete"
+                            danger
+                            onClick={() => deleteTransaction(item.id)}
+                          >
+                            <Trash2 size={15} />
+                          </ActionButton>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -600,6 +675,7 @@ export default function FinancePage() {
                   <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D9A441]">
                     Finance Records
                   </p>
+
                   <h2 className="mt-1 text-xl font-black">
                     {editingId ? "Edit Transaction" : "Add Transaction"}
                   </h2>
@@ -622,7 +698,7 @@ export default function FinancePage() {
                       setForm({
                         ...form,
                         type: "income",
-                        category: "Membership Fees",
+                        category: "Donations",
                       })
                     }
                     className={`rounded-xl border p-3 text-sm font-bold transition ${
@@ -659,13 +735,14 @@ export default function FinancePage() {
                   <label className="mb-2 block text-xs font-bold text-white/60">
                     Transaction Title *
                   </label>
+
                   <input
                     required
                     value={form.title}
                     onChange={(e) =>
                       setForm({ ...form, title: e.target.value })
                     }
-                    placeholder="e.g. Monthly Membership Fee"
+                    placeholder="e.g. Donation received"
                     className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm outline-none focus:border-[#D9A441]/60"
                   />
                 </div>
@@ -675,6 +752,7 @@ export default function FinancePage() {
                     <label className="mb-2 block text-xs font-bold text-white/60">
                       Amount (LKR) *
                     </label>
+
                     <input
                       required
                       type="number"
@@ -693,6 +771,7 @@ export default function FinancePage() {
                     <label className="mb-2 block text-xs font-bold text-white/60">
                       Category *
                     </label>
+
                     <select
                       value={form.category}
                       onChange={(e) =>
@@ -713,6 +792,7 @@ export default function FinancePage() {
                   <label className="mb-2 block text-xs font-bold text-white/60">
                     Transaction Date *
                   </label>
+
                   <input
                     required
                     type="date"
@@ -731,6 +811,7 @@ export default function FinancePage() {
                   <label className="mb-2 block text-xs font-bold text-white/60">
                     Description
                   </label>
+
                   <textarea
                     rows={3}
                     value={form.description}
@@ -767,6 +848,7 @@ export default function FinancePage() {
                     ) : (
                       <Plus size={17} />
                     )}
+
                     {saving
                       ? "Saving..."
                       : editingId
@@ -820,11 +902,17 @@ function SummaryCard({
     >
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold text-white/50">{title}</p>
-        <div className={`rounded-xl p-3 ${styles[color].icon}`}>{icon}</div>
+        <div className={`rounded-xl p-3 ${styles[color].icon}`}>
+          {icon}
+        </div>
       </div>
-      <p className={`mt-5 break-words text-2xl font-black sm:text-3xl ${styles[color].amount}`}>
+
+      <p
+        className={`mt-5 break-words text-2xl font-black sm:text-3xl ${styles[color].amount}`}
+      >
         {amount}
       </p>
+
       <p className="mt-2 text-xs text-white/35">{description}</p>
     </div>
   );
