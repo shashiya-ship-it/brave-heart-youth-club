@@ -1,88 +1,121 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { createClient } from "@/lib/supabase/client";
 import {
   Images,
-  Camera,
   Loader2,
   X,
-  LockKeyhole,
   RefreshCw,
+  Camera,
 } from "lucide-react";
 
-type GalleryPhoto = {
-  id: string;
-  title: string;
-  description: string | null;
-  category: string;
-  image_path: string;
-  visibility: string;
-  is_published: boolean;
-  created_at: string;
-  imageUrl: string;
-};
+import PublicAlbumCard from "./components/PublicAlbumCard";
+import PublicAlbumPhotos from "./components/PublicAlbumPhotos";
 
-const categories = [
-  "Club Activities",
-  "Community Events",
-  "Sports & Recreation",
-  "Social Services",
-  "Youth Programmes",
-  "Special Moments",
-];
+import {
+  galleryCategories,
+  type GalleryAlbum,
+  type GalleryPhoto,
+} from "./components/GalleryTypes";
 
 export default function GalleryPage() {
-  const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
+  const [albums, setAlbums] = useState<GalleryAlbum[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedCategory, setSelectedCategory] =
-    useState("All Photos");
+    useState("All Albums");
+  const [selectedAlbumId, setSelectedAlbumId] =
+    useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] =
     useState<GalleryPhoto | null>(null);
 
-  const loadPhotos = useCallback(async () => {
+  const loadGallery = useCallback(async () => {
     setLoading(true);
     setError("");
 
     try {
       const supabase = createClient();
 
-      // Gallery RLS policy handles public/member/admin access.
-      // Do not query profiles from the browser.
-      const { data, error: queryError } = await supabase
-        .from("gallery_items")
+      // Load published albums allowed by Supabase RLS.
+      const { data: albumData, error: albumError } = await supabase
+        .from("gallery_albums")
         .select(
-          "id, title, description, category, image_path, visibility, is_published, created_at"
+          "id, title, description, category, visibility, created_at"
         )
         .eq("is_published", true)
         .order("created_at", { ascending: false });
 
-      if (queryError) throw queryError;
+      if (albumError) throw albumError;
 
-      const galleryPhotos: GalleryPhoto[] = [];
+      // Load published photos allowed by Supabase RLS.
+      const { data: photoData, error: photoError } = await supabase
+        .from("gallery_items")
+        .select(
+          "id, album_id, title, description, category, image_path, visibility, created_at"
+        )
+        .eq("is_published", true)
+        .not("album_id", "is", null)
+        .order("created_at", { ascending: false });
 
-      for (const photo of data || []) {
-        const { data: signedData, error: signedError } =
-          await supabase.storage
-            .from("gallery")
-            .createSignedUrl(photo.image_path, 3600);
+      if (photoError) throw photoError;
 
-        if (signedError) {
-          console.error("Gallery image URL error:", signedError);
-          continue;
+      const photosWithUrls = await Promise.all(
+        (photoData || []).map(async (photo) => {
+          const { data: signedData, error: signedError } =
+            await supabase.storage
+              .from("gallery")
+              .createSignedUrl(photo.image_path, 3600);
+
+          if (signedError || !signedData) {
+            console.error(
+              "Gallery image URL error:",
+              photo.image_path,
+              signedError
+            );
+            return null;
+          }
+
+          return {
+            id: photo.id,
+            title: photo.title,
+            description: photo.description,
+            category: photo.category,
+            image_path: photo.image_path,
+            visibility: photo.visibility as "public" | "members",
+            created_at: photo.created_at,
+            imageUrl: signedData.signedUrl,
+            album_id: photo.album_id,
+          };
+        })
+      );
+
+      const validPhotos = photosWithUrls.filter(
+        (photo): photo is NonNullable<typeof photo> => photo !== null
+      );
+
+      const galleryAlbums: GalleryAlbum[] = (albumData || []).map(
+        (album) => {
+          const albumPhotos = validPhotos
+            .filter((photo) => photo.album_id === album.id)
+            .map(({ album_id, ...photo }) => photo);
+
+          return {
+            id: album.id,
+            title: album.title,
+            description: album.description,
+            category: album.category,
+            visibility: album.visibility as "public" | "members",
+            created_at: album.created_at,
+            photos: albumPhotos,
+            coverImage: albumPhotos[0]?.imageUrl || "",
+          };
         }
+      );
 
-        galleryPhotos.push({
-          ...photo,
-          imageUrl: signedData.signedUrl,
-        });
-      }
-
-      setPhotos(galleryPhotos);
+      setAlbums(galleryAlbums);
     } catch (err: unknown) {
       console.error("PUBLIC GALLERY ERROR:", err);
 
@@ -91,7 +124,7 @@ export default function GalleryPage() {
         err !== null &&
         "message" in err
           ? String(err.message)
-          : "Unable to load gallery photos.";
+          : "Unable to load gallery albums.";
 
       setError(message);
     } finally {
@@ -100,15 +133,25 @@ export default function GalleryPage() {
   }, []);
 
   useEffect(() => {
-    loadPhotos();
-  }, [loadPhotos]);
+    loadGallery();
+  }, [loadGallery]);
 
-  const filteredPhotos =
-    selectedCategory === "All Photos"
-      ? photos
-      : photos.filter(
-          (photo) => photo.category === selectedCategory
-        );
+  const selectedAlbum = albums.find(
+    (album) => album.id === selectedAlbumId
+  );
+
+  const filteredAlbums = useMemo(() => {
+    if (selectedCategory === "All Albums") return albums;
+
+    return albums.filter(
+      (album) => album.category === selectedCategory
+    );
+  }, [albums, selectedCategory]);
+
+  const totalPhotos = albums.reduce(
+    (total, album) => total + album.photos.length,
+    0
+  );
 
   return (
     <>
@@ -135,12 +178,17 @@ export default function GalleryPage() {
             <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-white/40">
               <span className="flex items-center gap-2">
                 <Images size={16} className="text-[#D9A441]" />
-                {photos.length} Photos
+                {albums.length} Albums
+              </span>
+
+              <span className="flex items-center gap-2">
+                <Camera size={16} className="text-[#D9A441]" />
+                {totalPhotos} Photos
               </span>
 
               <button
                 type="button"
-                onClick={loadPhotos}
+                onClick={loadGallery}
                 disabled={loading}
                 className="flex items-center gap-2 text-[#D9A441] transition hover:text-white disabled:opacity-50"
               >
@@ -150,48 +198,6 @@ export default function GalleryPage() {
                 />
                 Refresh Gallery
               </button>
-            </div>
-          </div>
-
-          {/* CATEGORY FILTER */}
-          <div className="mt-12">
-            <p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">
-              Explore Categories
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              {["All Photos", ...categories].map((category) => {
-                const active = selectedCategory === category;
-
-                const count =
-                  category === "All Photos"
-                    ? photos.length
-                    : photos.filter(
-                        (photo) => photo.category === category
-                      ).length;
-
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    onClick={() => setSelectedCategory(category)}
-                    className={`rounded-full border px-5 py-3 text-sm font-semibold transition duration-300 ${
-                      active
-                        ? "border-[#D9A441] bg-[#D9A441] text-black shadow-lg shadow-[#D9A441]/10"
-                        : "border-white/10 bg-white/[0.03] text-white/60 hover:border-[#D9A441]/50 hover:text-[#D9A441]"
-                    }`}
-                  >
-                    {category}
-                    <span
-                      className={`ml-2 text-xs ${
-                        active ? "text-black/60" : "text-white/30"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
             </div>
           </div>
 
@@ -217,7 +223,7 @@ export default function GalleryPage() {
 
               <button
                 type="button"
-                onClick={loadPhotos}
+                onClick={loadGallery}
                 className="mt-5 rounded-full bg-[#D9A441] px-6 py-3 text-sm font-bold text-black"
               >
                 Try Again
@@ -225,106 +231,131 @@ export default function GalleryPage() {
             </div>
           )}
 
-          {/* GALLERY */}
+          {/* GALLERY CONTENT */}
           {!loading && !error && (
-            <section className="mt-12">
-              <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-                <div>
-                  <p className="text-xs font-bold tracking-[0.25em] text-[#D9A441]">
-                    SELECTED CATEGORY
-                  </p>
-
-                  <h2 className="mt-2 text-2xl font-bold text-white">
-                    {selectedCategory}
-                  </h2>
-                </div>
-
-                <span className="rounded-full border border-[#D9A441]/20 bg-[#D9A441]/5 px-4 py-2 text-xs text-[#D9A441]">
-                  {filteredPhotos.length} Photos
-                </span>
-              </div>
-
-              {filteredPhotos.length > 0 ? (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredPhotos.map((photo, index) => (
-                    <button
-                      key={photo.id}
-                      type="button"
-                      onClick={() => setSelectedPhoto(photo)}
-                      className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111111] text-left transition duration-300 hover:-translate-y-1 hover:border-[#D9A441]/50"
-                    >
-                      <div className="relative aspect-[4/3] overflow-hidden bg-[#151515]">
-                        <img
-                          src={photo.imageUrl}
-                          alt={photo.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
-                        />
-
-                        {photo.visibility !== "public" && (
-                          <span className="absolute right-4 top-4 flex items-center gap-2 rounded-full border border-[#D9A441]/40 bg-black/80 px-3 py-2 text-xs font-semibold text-[#D9A441]">
-                            <LockKeyhole size={13} />
-                            Members Only
-                          </span>
-                        )}
-
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-70" />
-
-                        <span className="absolute bottom-4 left-5 text-xs font-bold tracking-widest text-[#D9A441]">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 p-5">
-                        <div className="min-w-0">
-                          <h3 className="truncate font-semibold text-white">
-                            {photo.title}
-                          </h3>
-
-                          {photo.description && (
-                            <p className="mt-2 line-clamp-2 text-xs leading-6 text-white/40">
-                              {photo.description}
-                            </p>
-                          )}
-                        </div>
-
-                        <Camera
-                          size={19}
-                          className="shrink-0 text-[#D9A441] transition group-hover:scale-110"
-                        />
-                      </div>
-                    </button>
-                  ))}
-                </div>
+            <>
+              {selectedAlbum ? (
+                <PublicAlbumPhotos
+                  album={selectedAlbum}
+                  onBack={() => setSelectedAlbumId(null)}
+                  onPhotoClick={setSelectedPhoto}
+                />
               ) : (
-                <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.015]">
-                  <div className="text-center">
-                    <Images
-                      size={42}
-                      className="mx-auto text-[#D9A441]/50"
-                    />
-
-                    <h3 className="mt-5 text-lg font-bold text-white">
-                      No Photos in This Category
-                    </h3>
-
-                    <p className="mt-2 text-sm text-white/40">
-                      Photos will appear here when uploaded.
+                <>
+                  {/* CATEGORY FILTER */}
+                  <div className="mt-12">
+                    <p className="mb-4 text-xs font-bold uppercase tracking-[0.25em] text-white/40">
+                      Explore Categories
                     </p>
 
-                    {selectedCategory !== "All Photos" && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCategory("All Photos")}
-                        className="mt-5 rounded-full bg-[#D9A441] px-6 py-3 text-sm font-bold text-black transition hover:bg-white"
-                      >
-                        View All Photos
-                      </button>
-                    )}
+                    <div className="flex flex-wrap gap-3">
+                      {["All Albums", ...galleryCategories].map(
+                        (category) => {
+                          const active =
+                            selectedCategory === category;
+
+                          const count =
+                            category === "All Albums"
+                              ? albums.length
+                              : albums.filter(
+                                  (album) =>
+                                    album.category === category
+                                ).length;
+
+                          return (
+                            <button
+                              key={category}
+                              type="button"
+                              onClick={() =>
+                                setSelectedCategory(category)
+                              }
+                              className={`rounded-full border px-5 py-3 text-sm font-semibold transition duration-300 ${
+                                active
+                                  ? "border-[#D9A441] bg-[#D9A441] text-black shadow-lg shadow-[#D9A441]/10"
+                                  : "border-white/10 bg-white/[0.03] text-white/60 hover:border-[#D9A441]/50 hover:text-[#D9A441]"
+                              }`}
+                            >
+                              {category}
+                              <span
+                                className={`ml-2 text-xs ${
+                                  active
+                                    ? "text-black/60"
+                                    : "text-white/30"
+                                }`}
+                              >
+                                {count}
+                              </span>
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
                   </div>
-                </div>
+
+                  {/* ALBUM LIST */}
+                  <section className="mt-12">
+                    <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+                      <div>
+                        <p className="text-xs font-bold tracking-[0.25em] text-[#D9A441]">
+                          SELECTED CATEGORY
+                        </p>
+
+                        <h2 className="mt-2 text-2xl font-bold text-white">
+                          {selectedCategory}
+                        </h2>
+                      </div>
+
+                      <span className="rounded-full border border-[#D9A441]/20 bg-[#D9A441]/5 px-4 py-2 text-xs text-[#D9A441]">
+                        {filteredAlbums.length} Albums
+                      </span>
+                    </div>
+
+                    {filteredAlbums.length > 0 ? (
+                      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {filteredAlbums.map((album) => (
+                          <PublicAlbumCard
+                            key={album.id}
+                            album={album}
+                            onClick={() =>
+                              setSelectedAlbumId(album.id)
+                            }
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.015]">
+                        <div className="text-center">
+                          <Images
+                            size={42}
+                            className="mx-auto text-[#D9A441]/50"
+                          />
+
+                          <h3 className="mt-5 text-lg font-bold text-white">
+                            No Albums Found
+                          </h3>
+
+                          <p className="mt-2 text-sm text-white/40">
+                            Albums will appear here when published.
+                          </p>
+
+                          {selectedCategory !== "All Albums" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedCategory("All Albums")
+                              }
+                              className="mt-5 rounded-full bg-[#D9A441] px-6 py-3 text-sm font-bold text-black transition hover:bg-white"
+                            >
+                              View All Albums
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                </>
               )}
-            </section>
+            </>
           )}
 
           {/* BOTTOM SECTION */}
