@@ -7,7 +7,6 @@ import {
   Images,
   Plus,
   Search,
-  Filter,
   Upload,
   ImagePlus,
   Eye,
@@ -34,7 +33,7 @@ const categories = [
   "Special Moments",
 ];
 
-type Visibility = "public" | "members_only";
+type Visibility = "public" | "members";
 
 interface GalleryPhoto {
   id: string;
@@ -109,17 +108,17 @@ export default function AdminGalleryPage() {
 
       setPhotos(items);
     } catch (err: unknown) {
-  console.error("GALLERY LOAD ERROR:", err);
+      console.error("GALLERY LOAD ERROR:", err);
 
-  const message =
-    typeof err === "object" &&
-    err !== null &&
-    "message" in err
-      ? String(err.message)
-      : JSON.stringify(err);
+      const message =
+        typeof err === "object" &&
+        err !== null &&
+        "message" in err
+          ? String(err.message)
+          : JSON.stringify(err);
 
-  setError(message || "Unable to load gallery photos.");
-} finally {
+      setError(message || "Unable to load gallery photos.");
+    } finally {
       setLoading(false);
     }
   }, []);
@@ -141,7 +140,7 @@ export default function AdminGalleryPage() {
         visibilityFilter === "All" ||
         (visibilityFilter === "Public" && photo.visibility === "public") ||
         (visibilityFilter === "Members Only" &&
-          photo.visibility === "members_only");
+          photo.visibility === "members");
 
       return searchMatch && categoryMatch && visibilityMatch;
     });
@@ -152,7 +151,7 @@ export default function AdminGalleryPage() {
   ).length;
 
   const membersCount = photos.filter(
-    (photo) => photo.visibility === "members_only"
+    (photo) => photo.visibility === "members"
   ).length;
 
   function resetForm() {
@@ -206,7 +205,7 @@ export default function AdminGalleryPage() {
       }
 
       if (file.size > 50 * 1024 * 1024) {
-        setError(`${file.name} exceeds the 10MB limit.`);
+        setError(`${file.name} exceeds the 50MB limit.`);
         continue;
       }
 
@@ -347,11 +346,17 @@ export default function AdminGalleryPage() {
       setModalOpen(false);
       resetForm();
       await loadPhotos();
-    } catch (err) {
-      console.error(err);
-      setError(
-        err instanceof Error ? err.message : "Something went wrong."
-      );
+    } catch (err: unknown) {
+      console.error("GALLERY SAVE ERROR:", err);
+
+      const message =
+        typeof err === "object" &&
+        err !== null &&
+        "message" in err
+          ? String(err.message)
+          : "Something went wrong.";
+
+      setError(message);
     } finally {
       setSaving(false);
     }
@@ -412,11 +417,17 @@ export default function AdminGalleryPage() {
 
       setSuccess("Photo deleted successfully.");
       await loadPhotos();
-    } catch (err) {
-      console.error(err);
-      setError(
-        err instanceof Error ? err.message : "Unable to delete photo."
-      );
+    } catch (err: unknown) {
+      console.error("GALLERY DELETE ERROR:", err);
+
+      const message =
+        typeof err === "object" &&
+        err !== null &&
+        "message" in err
+          ? String(err.message)
+          : "Unable to delete photo.";
+
+      setError(message);
     } finally {
       setDeletingId(null);
     }
@@ -797,7 +808,7 @@ export default function AdminGalleryPage() {
                     className="w-full rounded-xl border border-white/10 bg-[#080808] px-4 py-3 text-sm text-gray-300 outline-none focus:border-[#D9A441]/50"
                   >
                     <option value="public">Public</option>
-                    <option value="members_only">Members Only</option>
+                    <option value="members">Members Only</option>
                   </select>
                 </div>
               </div>
