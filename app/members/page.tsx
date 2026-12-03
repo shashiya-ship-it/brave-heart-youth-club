@@ -124,7 +124,6 @@ export default function MembersPage() {
   const [accessGranted, setAccessGranted] = useState(false);
   const [accessMessage, setAccessMessage] = useState("");
 
-  const [currentUserId, setCurrentUserId] = useState("");
   const [currentRole, setCurrentRole] = useState("");
 
   const [leadership, setLeadership] = useState<Leadership[]>([]);
@@ -190,7 +189,10 @@ export default function MembersPage() {
       ]);
 
       if (leadershipResult.error) {
-        console.error("Leadership loading error:", leadershipResult.error);
+        console.error(
+          "Leadership loading error:",
+          leadershipResult.error
+        );
       } else {
         setLeadership(
           (leadershipResult.data || []) as Leadership[]
@@ -204,7 +206,10 @@ export default function MembersPage() {
       }
 
       if (supportersResult.error) {
-        console.error("Supporters loading error:", supportersResult.error);
+        console.error(
+          "Supporters loading error:",
+          supportersResult.error
+        );
       } else {
         setSupporters((supportersResult.data || []) as Supporter[]);
       }
@@ -265,7 +270,6 @@ export default function MembersPage() {
         return;
       }
 
-      setCurrentUserId(user.id);
       setCurrentRole(profile.role || "");
       setAccessGranted(true);
       setChecking(false);
@@ -300,6 +304,19 @@ export default function MembersPage() {
     setSelectedCategory(null);
     setSearchMembers("");
     scrollToTop();
+  }
+
+  // Find a member's leadership role by matching their name.
+  // If no published leadership role exists, show Member.
+  function getMemberRole(member: Profile) {
+    const leader = leadership.find(
+      (item) =>
+        item.is_published === true &&
+        item.full_name.trim().toLowerCase() ===
+          member.full_name.trim().toLowerCase()
+    );
+
+    return leader?.position || "Member";
   }
 
   function openLeadershipForm(item?: Leadership) {
@@ -744,10 +761,7 @@ export default function MembersPage() {
 
               {/* CLUB LEADERSHIP */}
               {selectedCategory === "leadership" && (
-                <section
-                  id="leadership"
-                  className="mt-10"
-                >
+                <section id="leadership" className="mt-10">
                   <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#D9A441]">
@@ -884,10 +898,7 @@ export default function MembersPage() {
 
               {/* ACTIVE MEMBERS */}
               {selectedCategory === "active-members" && (
-                <section
-                  id="active-members"
-                  className="mt-10"
-                >
+                <section id="active-members" className="mt-10">
                   <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#D9A441]">
@@ -942,53 +953,70 @@ export default function MembersPage() {
                     </div>
                   ) : (
                     <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                      {filteredMembers.map((member) => (
-                        <div
-                          key={member.id}
-                          className="rounded-2xl border border-white/10 bg-[#111111] p-5 text-center transition hover:-translate-y-1 hover:border-[#D9A441]/40"
-                        >
-                          <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#D9A441]/40 bg-[#D9A441]/10">
-                            {member.avatar_url ? (
-                              <Image
-                                src={member.avatar_url}
-                                alt={member.full_name}
-                                fill
-                                unoptimized
-                                className="object-cover"
-                                sizes="96px"
-                              />
-                            ) : (
-                              <User size={38} className="text-[#D9A441]" />
-                            )}
-                          </div>
+                      {filteredMembers.map((member) => {
+                        const role = getMemberRole(member);
+                        const hasLeadershipRole = role !== "Member";
 
-                          <h3 className="mt-5 text-base font-bold text-white">
-                            {member.full_name}
-                          </h3>
-
-                          <div className="mt-4 space-y-3 text-left text-xs text-white/50">
-                            {member.age && (
-                              <p className="flex items-center gap-2">
-                                <CalendarDays
-                                  size={15}
-                                  className="shrink-0 text-[#D9A441]"
+                        return (
+                          <div
+                            key={member.id}
+                            className="rounded-2xl border border-white/10 bg-[#111111] p-5 text-center transition hover:-translate-y-1 hover:border-[#D9A441]/40"
+                          >
+                            <div className="relative mx-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#D9A441]/40 bg-[#D9A441]/10">
+                              {member.avatar_url ? (
+                                <Image
+                                  src={member.avatar_url}
+                                  alt={member.full_name}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                  sizes="96px"
                                 />
-                                Age: {member.age}
-                              </p>
-                            )}
+                              ) : (
+                                <User size={38} className="text-[#D9A441]" />
+                              )}
+                            </div>
 
-                            {member.address && (
-                              <p className="flex items-start gap-2">
-                                <MapPin
-                                  size={15}
-                                  className="mt-0.5 shrink-0 text-[#D9A441]"
-                                />
-                                <span>{member.address}</span>
-                              </p>
-                            )}
+                            <h3 className="mt-5 text-base font-bold text-white">
+                              {member.full_name}
+                            </h3>
+
+                            <div className="mt-3 flex justify-center">
+                              <span
+                                className={`inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-bold ${
+                                  hasLeadershipRole
+                                    ? "border-[#D9A441]/40 bg-[#D9A441]/15 text-[#D9A441]"
+                                    : "border-white/10 bg-white/[0.04] text-[#B8A77F]"
+                                }`}
+                              >
+                                {role}
+                              </span>
+                            </div>
+
+                            <div className="mt-4 space-y-3 text-left text-xs text-white/50">
+                              {member.age !== null && (
+                                <p className="flex items-center gap-2">
+                                  <CalendarDays
+                                    size={15}
+                                    className="shrink-0 text-[#D9A441]"
+                                  />
+                                  Age: {member.age}
+                                </p>
+                              )}
+
+                              {member.address && (
+                                <p className="flex items-start gap-2">
+                                  <MapPin
+                                    size={15}
+                                    className="mt-0.5 shrink-0 text-[#D9A441]"
+                                  />
+                                  <span>{member.address}</span>
+                                </p>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </section>
@@ -996,10 +1024,7 @@ export default function MembersPage() {
 
               {/* OUR SUPPORTERS */}
               {selectedCategory === "supporters" && (
-                <section
-                  id="supporters"
-                  className="mt-10"
-                >
+                <section id="supporters" className="mt-10">
                   <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#D9A441]">
@@ -1164,7 +1189,9 @@ export default function MembersPage() {
             <div className="flex items-center justify-between border-b border-white/10 p-6">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {editingLeadership ? "Edit Leadership Member" : "Add Leadership Member"}
+                  {editingLeadership
+                    ? "Edit Leadership Member"
+                    : "Add Leadership Member"}
                 </h2>
                 <p className="mt-1 text-xs text-white/40">
                   Creator Management
