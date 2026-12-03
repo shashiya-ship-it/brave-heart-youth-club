@@ -408,8 +408,8 @@ export default function FinancePage() {
           </button>
         </div>
 
-        {/* Membership Fees */}
-        <MembershipFees />
+        {/* Membership Fees - refresh Finance after payment changes */}
+        <MembershipFees onPaymentChanged={fetchTransactions} />
 
         {/* Transactions */}
         <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111111]">

@@ -31,6 +31,10 @@ type Payment = {
   finance_transaction_id: string | null;
 };
 
+interface MembershipFeesProps {
+  onPaymentChanged?: () => Promise<void>;
+}
+
 const MONTHLY_FEE = 50;
 
 function getCurrentMonth() {
@@ -55,7 +59,9 @@ function getRoleLabel(role: Member["role"]) {
   return "Member";
 }
 
-export default function MembershipFees() {
+export default function MembershipFees({
+  onPaymentChanged,
+}: MembershipFeesProps) {
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
   const [members, setMembers] = useState<Member[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -125,6 +131,13 @@ export default function MembershipFees() {
   const collectedAmount = paidCount * MONTHLY_FEE;
   const pendingAmount = unpaidCount * MONTHLY_FEE;
 
+  async function refreshAllData() {
+    await Promise.all([
+      loadData(),
+      onPaymentChanged?.(),
+    ]);
+  }
+
   async function confirmPayment(member: Member) {
     if (paidMemberIds.has(member.id) || actionId !== null) return;
 
@@ -170,7 +183,7 @@ export default function MembershipFees() {
         `LKR 50 membership fee successfully recorded for ${member.full_name}. Finance Income has also been updated.`
       );
 
-      await loadData();
+      await refreshAllData();
     }
 
     setActionId(null);
@@ -212,7 +225,7 @@ export default function MembershipFees() {
         `Payment for ${member.full_name} has been successfully undone. The related Finance Income transaction has also been removed.`
       );
 
-      await loadData();
+      await refreshAllData();
     }
 
     setActionId(null);
@@ -237,7 +250,7 @@ export default function MembershipFees() {
         </div>
 
         <button
-          onClick={loadData}
+          onClick={refreshAllData}
           disabled={loading || actionId !== null}
           className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-gray-300 transition hover:border-[#D9A441] hover:text-[#D9A441] disabled:opacity-50"
         >
