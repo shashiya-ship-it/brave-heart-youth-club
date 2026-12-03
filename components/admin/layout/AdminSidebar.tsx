@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,6 +17,8 @@ import {
   CalendarDays,
   ShoppingCart,
   Contact,
+  Menu,
+  X,
 } from "lucide-react";
 
 const menuItems = [
@@ -36,66 +39,150 @@ type AdminSidebarProps = {
 
 export default function AdminSidebar({ onLogout }: AdminSidebarProps) {
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isActive = (href: string) =>
+    href === "/admin"
+      ? pathname === "/admin"
+      : pathname.startsWith(href);
+
+  const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
-    <aside className="fixed left-0 top-0 hidden h-screen w-64 border-r border-white/10 bg-[#101010] p-7 lg:block">
-      <Link href="/" className="text-xl font-bold tracking-wider text-[#D9A441]">
-        BRAVE HEART
-        <span className="mt-1 block text-xs font-normal tracking-[0.2em] text-gray-500">
-          YOUTH CLUB
-        </span>
-      </Link>
-
-      <p className="mb-4 mt-12 text-xs tracking-widest text-gray-600">
-        MANAGEMENT
-      </p>
-
-      <nav className="space-y-2">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname.startsWith(item.href);
-
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-                isActive
-                  ? "border border-[#D9A441]/20 bg-[#D9A441]/10 text-[#D9A441]"
-                  : "text-gray-400 hover:bg-white/5 hover:text-[#D9A441]"
-              }`}
-            >
-              <Icon size={18} />
-              {item.name}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="absolute bottom-24 left-7 right-7">
-        <div className="mb-5 border-t border-white/10" />
-
-        <Link
-          href="/"
-          className="flex items-center gap-3 rounded-xl border border-[#D9A441]/20 bg-[#D9A441]/5 px-4 py-3 text-sm font-semibold text-[#D9A441] transition hover:bg-[#D9A441] hover:text-black"
-        >
-          <ArrowLeft size={18} />
-          Back to Website
-          <Globe size={15} className="ml-auto opacity-60" />
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="fixed left-0 top-0 hidden h-screen w-64 border-r border-white/10 bg-[#101010] p-7 lg:block">
+        <Link href="/" className="text-xl font-bold tracking-wider text-[#D9A441]">
+          BRAVE HEART
+          <span className="mt-1 block text-xs font-normal tracking-[0.2em] text-gray-500">
+            YOUTH CLUB
+          </span>
         </Link>
-      </div>
 
-      <button
-        type="button"
-        onClick={onLogout}
-        className="absolute bottom-8 flex items-center gap-3 text-sm text-gray-400 transition hover:text-red-400"
-      >
-        <LogOut size={18} />
-        Sign Out
-      </button>
-    </aside>
+        <p className="mb-4 mt-12 text-xs tracking-widest text-gray-600">
+          MANAGEMENT
+        </p>
+
+        <nav className="space-y-2">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
+                  isActive(item.href)
+                    ? "border border-[#D9A441]/20 bg-[#D9A441]/10 text-[#D9A441]"
+                    : "text-gray-400 hover:bg-white/5 hover:text-[#D9A441]"
+                }`}
+              >
+                <Icon size={18} />
+                {item.name}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="absolute bottom-24 left-7 right-7">
+          <div className="mb-5 border-t border-white/10" />
+
+          <Link
+            href="/"
+            className="flex items-center gap-3 rounded-xl border border-[#D9A441]/20 bg-[#D9A441]/5 px-4 py-3 text-sm font-semibold text-[#D9A441] transition hover:bg-[#D9A441] hover:text-black"
+          >
+            <ArrowLeft size={18} />
+            Back to Website
+            <Globe size={15} className="ml-auto opacity-60" />
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          className="absolute bottom-8 flex items-center gap-3 text-sm text-gray-400 transition hover:text-red-400"
+        >
+          <LogOut size={18} />
+          Sign Out
+        </button>
+      </aside>
+
+      {/* Mobile Navigation */}
+      <div className="relative z-50 border-b border-white/10 bg-[#101010] lg:hidden">
+        <div className="flex items-center justify-between px-5 py-4">
+          <Link
+            href="/"
+            onClick={closeMobileMenu}
+            className="text-lg font-bold tracking-wider text-[#D9A441]"
+          >
+            BRAVE HEART
+            <span className="mt-0.5 block text-[10px] font-normal tracking-[0.2em] text-gray-500">
+              YOUTH CLUB · MANAGEMENT
+            </span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#D9A441]/30 bg-[#D9A441]/10 text-[#D9A441]"
+          >
+            {mobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
+          </button>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="max-h-[75vh] overflow-y-auto border-t border-white/10 bg-[#101010] px-4 pb-5 pt-4">
+            <p className="mb-3 px-2 text-[11px] font-semibold tracking-[0.2em] text-gray-500">
+              MANAGEMENT MENU
+            </p>
+
+            <nav className="grid grid-cols-2 gap-2">
+              {menuItems.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    onClick={closeMobileMenu}
+                    className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-sm transition ${
+                      isActive(item.href)
+                        ? "border-[#D9A441]/30 bg-[#D9A441]/10 text-[#D9A441]"
+                        : "border-white/5 bg-white/[0.03] text-gray-400 hover:border-[#D9A441]/20 hover:text-[#D9A441]"
+                    }`}
+                  >
+                    <Icon size={17} className="shrink-0" />
+                    <span className="leading-tight">{item.name}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
+              <Link
+                href="/"
+                onClick={closeMobileMenu}
+                className="flex items-center gap-3 rounded-xl border border-[#D9A441]/20 bg-[#D9A441]/5 px-4 py-3 text-sm font-semibold text-[#D9A441]"
+              >
+                <ArrowLeft size={18} />
+                Back to Website
+                <Globe size={16} className="ml-auto" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-gray-400 transition hover:bg-red-500/10 hover:text-red-400"
+              >
+                <LogOut size={18} />
+                Sign Out
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
