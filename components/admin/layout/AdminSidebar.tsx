@@ -22,6 +22,7 @@ import {
   MessageCircle,
   Sparkles,
   FileText,
+  ClipboardCheck,
 } from "lucide-react";
 
 const menuItems = [
@@ -29,6 +30,7 @@ const menuItems = [
   { name: "Members", href: "/admin/members", icon: Users },
   { name: "Activities", href: "/admin/activities", icon: Activity },
   { name: "Events", href: "/admin/events", icon: CalendarDays },
+  { name: "Attendance", href: "/admin/attendance", icon: ClipboardCheck },
   { name: "Gallery", href: "/admin/gallery", icon: Images },
   { name: "Orders", href: "/admin/orders", icon: ShoppingCart },
   { name: "Messages", href: "/admin/messages", icon: MessageSquare },
@@ -36,11 +38,6 @@ const menuItems = [
     name: "WhatsApp Announcements",
     href: "/admin/whatsapp",
     icon: MessageCircle,
-  },
-  {
-    name: "AI Assistant",
-    href: "/admin/ai-assistant",
-    icon: Sparkles,
   },
   {
     name: "Reports",

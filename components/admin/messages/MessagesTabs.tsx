@@ -5,9 +5,14 @@ import {
   AlertTriangle,
   MessageCircle,
   MessageSquare,
+  Sparkles,
 } from "lucide-react";
 
-export type Tab = "announcements" | "chat" | "whatsapp";
+export type Tab =
+  | "announcements"
+  | "chat"
+  | "whatsapp"
+  | "ai";
 
 type MessagesTabsProps = {
   activeTab: Tab;
@@ -30,6 +35,11 @@ const tabs = [
     label: "WhatsApp Updates",
     icon: MessageSquare,
   },
+  {
+    id: "ai" as Tab,
+    label: "AI Assistant",
+    icon: Sparkles,
+  },
 ];
 
 export default function MessagesTabs({
@@ -37,26 +47,28 @@ export default function MessagesTabs({
   onTabChange,
 }: MessagesTabsProps) {
   return (
-    <div className="mb-8 flex flex-wrap gap-2 border-b border-white/10 pb-4">
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
+    <div className="mb-8 overflow-x-auto border-b border-white/10 pb-4">
+      <div className="grid min-w-[760px] grid-cols-4 gap-2">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
 
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onTabChange(tab.id)}
-            className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
-              activeTab === tab.id
-                ? "bg-[#D9A441] text-black"
-                : "border border-white/10 text-gray-400 hover:border-[#D9A441]/50 hover:text-[#D9A441]"
-            }`}
-          >
-            <Icon size={17} />
-            {tab.label}
-          </button>
-        );
-      })}
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-xl px-3 py-3 text-center text-sm font-semibold transition ${
+                activeTab === tab.id
+                  ? "bg-[#D9A441] text-black shadow-lg shadow-[#D9A441]/10"
+                  : "border border-white/10 text-gray-400 hover:border-[#D9A441]/50 hover:bg-[#D9A441]/5 hover:text-[#D9A441]"
+              }`}
+            >
+              <Icon size={17} className="shrink-0" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -36,6 +36,41 @@ type Props = {
   logoUrl?: string;
 };
 
+type DetailedRecord = {
+  record: AttendanceRecord;
+  eventTitle: string;
+  eventDate: string;
+};
+
+type EventRow = {
+  event: AttendanceEvent;
+  total: number;
+  present: number;
+  absent: number;
+  percentage: number;
+  records: AttendanceRecord[];
+};
+
+type MemberRow = {
+  memberId: string;
+  memberName: string;
+  total: number;
+  present: number;
+  absent: number;
+  percentage: number;
+  records: DetailedRecord[];
+};
+
+type MonthRow = {
+  month: string;
+  events: number;
+  total: number;
+  present: number;
+  absent: number;
+  percentage: number;
+  records: DetailedRecord[];
+};
+
 const gold = "#D9A441";
 
 const styles = StyleSheet.create({
@@ -91,6 +126,13 @@ const styles = StyleSheet.create({
     marginBottom: 5,
     color: "#444444",
   },
+  sectionTitle: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#111111",
+    marginTop: 15,
+    marginBottom: 8,
+  },
   table: {
     width: "100%",
     marginTop: 5,
@@ -126,6 +168,87 @@ const styles = StyleSheet.create({
   },
   categoryColumn: { width: "25%" },
   monthColumn: { width: "25%" },
+
+  eventDetails: {
+    marginTop: 5,
+    marginBottom: 13,
+    padding: 10,
+    backgroundColor: "#F8F8F8",
+    borderWidth: 0.5,
+    borderColor: "#E5E5E5",
+  },
+  eventDetailsTitle: {
+    fontSize: 9,
+    fontWeight: "bold",
+    color: "#222222",
+    marginBottom: 7,
+  },
+  nameLists: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  nameListColumn: {
+    width: "50%",
+    padding: 8,
+    borderWidth: 0.5,
+    borderColor: "#DDDDDD",
+    backgroundColor: "#FFFFFF",
+  },
+  presentHeading: {
+    fontSize: 8,
+    fontWeight: "bold",
+    color: "#16803D",
+    marginBottom: 6,
+  },
+  absentHeading: {
+    fontSize: 8,
+    fontWeight: "bold",
+    color: "#C62828",
+    marginBottom: 6,
+  },
+  presentName: {
+    fontSize: 8,
+    color: "#333333",
+    marginBottom: 4,
+  },
+  absentName: {
+    fontSize: 8,
+    color: "#333333",
+    marginBottom: 4,
+  },
+  noNames: {
+    fontSize: 8,
+    color: "#888888",
+  },
+  memberDetail: {
+    padding: 9,
+    backgroundColor: "#F8F8F8",
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#DDDDDD",
+  },
+  memberDetailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 5,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#EEEEEE",
+  },
+  memberEventName: {
+    width: "65%",
+    fontSize: 8,
+    color: "#333333",
+  },
+  statusPresent: {
+    fontSize: 8,
+    fontWeight: "bold",
+    color: "#16803D",
+  },
+  statusAbsent: {
+    fontSize: 8,
+    fontWeight: "bold",
+    color: "#C62828",
+  },
   summary: {
     marginTop: 20,
     padding: 13,
@@ -173,32 +296,6 @@ const styles = StyleSheet.create({
   },
 });
 
-type EventRow = {
-  event: AttendanceEvent;
-  total: number;
-  present: number;
-  absent: number;
-  percentage: number;
-};
-
-type MemberRow = {
-  memberId: string;
-  memberName: string;
-  total: number;
-  present: number;
-  absent: number;
-  percentage: number;
-};
-
-type MonthRow = {
-  month: string;
-  events: number;
-  total: number;
-  present: number;
-  absent: number;
-  percentage: number;
-};
-
 export default function AttendanceReportPDF({
   events,
   records,
@@ -208,6 +305,7 @@ export default function AttendanceReportPDF({
   const reportType: AttendanceReportType =
     filters.reportType ?? "events";
 
+  // Filter events
   const filteredEvents = events.filter((event) => {
     if (filters.startDate && event.event_date < filters.startDate) {
       return false;
@@ -231,6 +329,7 @@ export default function AttendanceReportPDF({
     filteredEvents.map((event) => event.id)
   );
 
+  // Filter attendance records
   const filteredRecords = records.filter((record) => {
     if (!filteredEventIds.has(record.event_id)) return false;
 
@@ -245,6 +344,7 @@ export default function AttendanceReportPDF({
     return true;
   });
 
+  // Event report data
   const eventRows: EventRow[] = filteredEvents.map((event) => {
     const eventRecords = filteredRecords.filter(
       (record) => record.event_id === event.id
@@ -261,15 +361,27 @@ export default function AttendanceReportPDF({
       present,
       absent: total - present,
       percentage: getAttendancePercentage(present, total),
+      records: eventRecords,
     };
   });
 
+  // Member report data
   const memberMap = new Map<string, MemberRow>();
 
   filteredRecords.forEach((record) => {
     if (!record.member_id) return;
 
+    const event = filteredEvents.find(
+      (item) => item.id === record.event_id
+    );
+
     const existing = memberMap.get(record.member_id);
+
+    const detail: DetailedRecord = {
+      record,
+      eventTitle: event?.title ?? "Unknown Event",
+      eventDate: event?.event_date ?? record.created_at,
+    };
 
     if (existing) {
       existing.total += 1;
@@ -277,6 +389,8 @@ export default function AttendanceReportPDF({
       if (record.is_present) {
         existing.present += 1;
       }
+
+      existing.records.push(detail);
     } else {
       memberMap.set(record.member_id, {
         memberId: record.member_id,
@@ -285,6 +399,7 @@ export default function AttendanceReportPDF({
         present: record.is_present ? 1 : 0,
         absent: 0,
         percentage: 0,
+        records: [detail],
       });
     }
   });
@@ -300,20 +415,29 @@ export default function AttendanceReportPDF({
         member.total
       ),
     }))
-    .sort((a, b) => b.percentage - a.percentage);
+    .sort((a, b) => a.memberName.localeCompare(b.memberName));
 
+  // Monthly report data
   const monthMap = new Map<string, MonthRow>();
 
   eventRows.forEach((row) => {
     const month = row.event.event_date.slice(0, 7);
-
     const existing = monthMap.get(month);
+
+    const detailedRecords: DetailedRecord[] = row.records.map(
+      (record) => ({
+        record,
+        eventTitle: row.event.title,
+        eventDate: row.event.event_date,
+      })
+    );
 
     if (existing) {
       existing.events += 1;
       existing.total += row.total;
       existing.present += row.present;
       existing.absent += row.absent;
+      existing.records.push(...detailedRecords);
     } else {
       monthMap.set(month, {
         month,
@@ -322,6 +446,7 @@ export default function AttendanceReportPDF({
         present: row.present,
         absent: row.absent,
         percentage: 0,
+        records: detailedRecords,
       });
     }
   });
@@ -338,6 +463,7 @@ export default function AttendanceReportPDF({
     }))
     .sort((a, b) => b.month.localeCompare(a.month));
 
+  // Overall summary
   const totalRecords = filteredRecords.length;
 
   const totalPresent = filteredRecords.filter(
@@ -362,6 +488,65 @@ export default function AttendanceReportPDF({
       : reportType === "summary"
         ? "MONTHLY ATTENDANCE SUMMARY"
         : "EVENT ATTENDANCE REPORT";
+
+  // Present and absent member names
+  function renderAttendanceNames(
+    attendanceRecords: AttendanceRecord[]
+  ) {
+    const presentRecords = attendanceRecords.filter(
+      (record) => record.is_present
+    );
+
+    const absentRecords = attendanceRecords.filter(
+      (record) => !record.is_present
+    );
+
+    return (
+      <View style={styles.nameLists}>
+        <View style={styles.nameListColumn}>
+          <Text style={styles.presentHeading}>
+            PRESENT MEMBERS ({presentRecords.length})
+          </Text>
+
+          {presentRecords.length > 0 ? (
+            presentRecords.map((record) => (
+              <Text
+                key={record.id}
+                style={styles.presentName}
+              >
+                • {record.member_name}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.noNames}>
+              No members present.
+            </Text>
+          )}
+        </View>
+
+        <View style={styles.nameListColumn}>
+          <Text style={styles.absentHeading}>
+            ABSENT MEMBERS ({absentRecords.length})
+          </Text>
+
+          {absentRecords.length > 0 ? (
+            absentRecords.map((record) => (
+              <Text
+                key={record.id}
+                style={styles.absentName}
+              >
+                • {record.member_name}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.noNames}>
+              No absent members.
+            </Text>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <Document>
@@ -399,162 +584,261 @@ export default function AttendanceReportPDF({
           </Text>
         </View>
 
+        {/* EVENT REPORT */}
         {reportType === "events" && (
-          <View style={styles.table}>
-            <View style={styles.tableHeader} fixed>
-              <Text style={[styles.headerCell, styles.nameColumn]}>
-                Event
-              </Text>
-              <Text style={[styles.headerCell, styles.dateColumn]}>
-                Date
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Present
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Absent
-              </Text>
-              <Text style={[styles.headerCell, styles.percentageColumn]}>
-                Rate
-              </Text>
-            </View>
-
+          <View>
             {eventRows.length === 0 ? (
               <Text style={styles.empty}>
                 No attendance records found.
               </Text>
             ) : (
               eventRows.map((row) => (
-                <View
-                  key={row.event.id}
-                  style={styles.tableRow}
-                  wrap={false}
-                >
-                  <Text style={[styles.cell, styles.nameColumn]}>
+                <View key={row.event.id} wrap>
+                  <Text style={styles.sectionTitle}>
                     {row.event.title}
                   </Text>
-                  <Text style={[styles.cell, styles.dateColumn]}>
-                    {formatAttendanceDate(row.event.event_date)}
-                  </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.present}
-                  </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.absent}
-                  </Text>
-                  <Text style={[styles.cell, styles.percentageColumn]}>
-                    {row.percentage}%
-                  </Text>
+
+                  <View style={styles.table}>
+                    <View style={styles.tableHeader}>
+                      <Text style={[styles.headerCell, styles.dateColumn]}>
+                        Date
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Total
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Present
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Absent
+                      </Text>
+                      <Text style={[styles.headerCell, styles.percentageColumn]}>
+                        Rate
+                      </Text>
+                    </View>
+
+                    <View style={styles.tableRow} wrap={false}>
+                      <Text style={[styles.cell, styles.dateColumn]}>
+                        {formatAttendanceDate(row.event.event_date)}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.total}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.present}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.absent}
+                      </Text>
+                      <Text style={[styles.cell, styles.percentageColumn]}>
+                        {row.percentage}%
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.eventDetails}>
+                    <Text style={styles.eventDetailsTitle}>
+                      MEMBER ATTENDANCE DETAILS
+                    </Text>
+
+                    {renderAttendanceNames(row.records)}
+                  </View>
                 </View>
               ))
             )}
           </View>
         )}
 
+        {/* MEMBER REPORT */}
         {reportType === "members" && (
-          <View style={styles.table}>
-            <View style={styles.tableHeader} fixed>
-              <Text style={[styles.headerCell, styles.nameColumn]}>
-                Member Name
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Events
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Present
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Absent
-              </Text>
-              <Text style={[styles.headerCell, styles.percentageColumn]}>
-                Rate
-              </Text>
-            </View>
-
+          <View>
             {memberRows.length === 0 ? (
               <Text style={styles.empty}>
                 No member attendance records found.
               </Text>
             ) : (
               memberRows.map((row) => (
-                <View
-                  key={row.memberId}
-                  style={styles.tableRow}
-                  wrap={false}
-                >
-                  <Text style={[styles.cell, styles.nameColumn]}>
-                    {row.memberName}
-                  </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.total}
-                  </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.present}
-                  </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.absent}
-                  </Text>
-                  <Text style={[styles.cell, styles.percentageColumn]}>
-                    {row.percentage}%
-                  </Text>
+                <View key={row.memberId} wrap>
+                  <View style={styles.table}>
+                    <View style={styles.tableHeader}>
+                      <Text style={[styles.headerCell, styles.nameColumn]}>
+                        Member Name
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Events
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Present
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Absent
+                      </Text>
+                      <Text style={[styles.headerCell, styles.percentageColumn]}>
+                        Rate
+                      </Text>
+                    </View>
+
+                    <View style={styles.tableRow} wrap={false}>
+                      <Text style={[styles.cell, styles.nameColumn]}>
+                        {row.memberName}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.total}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.present}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.absent}
+                      </Text>
+                      <Text style={[styles.cell, styles.percentageColumn]}>
+                        {row.percentage}%
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.memberDetail}>
+                    <Text style={styles.eventDetailsTitle}>
+                      EVENT ATTENDANCE HISTORY
+                    </Text>
+
+                    {row.records.map((detail, index) => (
+                      <View
+                        key={`${detail.record.id}-${index}`}
+                        style={styles.memberDetailRow}
+                        wrap={false}
+                      >
+                        <View style={{ width: "65%" }}>
+                          <Text style={styles.memberEventName}>
+                            {detail.eventTitle}
+                          </Text>
+                          <Text
+                            style={{
+                              fontSize: 7,
+                              color: "#888888",
+                              marginTop: 3,
+                            }}
+                          >
+                            {formatAttendanceDate(detail.eventDate)}
+                          </Text>
+                        </View>
+
+                        <Text
+                          style={
+                            detail.record.is_present
+                              ? styles.statusPresent
+                              : styles.statusAbsent
+                          }
+                        >
+                          {detail.record.is_present ? "PRESENT" : "ABSENT"}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
               ))
             )}
           </View>
         )}
 
+        {/* MONTHLY SUMMARY */}
         {reportType === "summary" && (
-          <View style={styles.table}>
-            <View style={styles.tableHeader} fixed>
-              <Text style={[styles.headerCell, styles.monthColumn]}>
-                Month
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Events
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Present
-              </Text>
-              <Text style={[styles.headerCell, styles.countColumn]}>
-                Absent
-              </Text>
-              <Text style={[styles.headerCell, styles.percentageColumn]}>
-                Rate
-              </Text>
-            </View>
-
+          <View>
             {monthRows.length === 0 ? (
               <Text style={styles.empty}>
                 No monthly attendance records found.
               </Text>
             ) : (
               monthRows.map((row) => (
-                <View
-                  key={row.month}
-                  style={styles.tableRow}
-                  wrap={false}
-                >
-                  <Text style={[styles.cell, styles.monthColumn]}>
-                    {row.month}
+                <View key={row.month} wrap>
+                  <Text style={styles.sectionTitle}>
+                    {new Date(`${row.month}-01T00:00:00`).toLocaleDateString(
+                      "en-GB",
+                      {
+                        month: "long",
+                        year: "numeric",
+                      }
+                    )}
                   </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.events}
-                  </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.present}
-                  </Text>
-                  <Text style={[styles.cell, styles.countColumn]}>
-                    {row.absent}
-                  </Text>
-                  <Text style={[styles.cell, styles.percentageColumn]}>
-                    {row.percentage}%
-                  </Text>
+
+                  <View style={styles.table}>
+                    <View style={styles.tableHeader}>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Events
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Total
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Present
+                      </Text>
+                      <Text style={[styles.headerCell, styles.countColumn]}>
+                        Absent
+                      </Text>
+                      <Text style={[styles.headerCell, styles.percentageColumn]}>
+                        Rate
+                      </Text>
+                    </View>
+
+                    <View style={styles.tableRow} wrap={false}>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.events}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.total}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.present}
+                      </Text>
+                      <Text style={[styles.cell, styles.countColumn]}>
+                        {row.absent}
+                      </Text>
+                      <Text style={[styles.cell, styles.percentageColumn]}>
+                        {row.percentage}%
+                      </Text>
+                    </View>
+                  </View>
+
+                  {row.records.map((detail, index) => (
+                    <View
+                      key={`${detail.record.id}-${index}`}
+                      style={styles.memberDetailRow}
+                      wrap={false}
+                    >
+                      <View style={{ width: "70%" }}>
+                        <Text style={styles.memberEventName}>
+                          {detail.record.member_name}
+                        </Text>
+                        <Text
+                          style={{
+                            fontSize: 7,
+                            color: "#888888",
+                            marginTop: 3,
+                          }}
+                        >
+                          {detail.eventTitle} -{" "}
+                          {formatAttendanceDate(detail.eventDate)}
+                        </Text>
+                      </View>
+
+                      <Text
+                        style={
+                          detail.record.is_present
+                            ? styles.statusPresent
+                            : styles.statusAbsent
+                        }
+                      >
+                        {detail.record.is_present ? "PRESENT" : "ABSENT"}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
               ))
             )}
           </View>
         )}
 
+        {/* OVERALL SUMMARY */}
         <View style={styles.summary} wrap={false}>
           <Text style={styles.summaryTitle}>
             ATTENDANCE SUMMARY

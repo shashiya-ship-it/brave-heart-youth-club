@@ -15,29 +15,26 @@ import AnnouncementsManager, {
 import MembersChatManager, {
   type ChatMessage,
 } from "@/components/admin/messages/MembersChatManager";
+import AIAssistantPanel from "@/components/admin/messages/AIAssistantPanel";
 
 type ChatFilter = "all" | "pinned";
 
 export default function AdminMessagesPage() {
   const supabase = useMemo(() => createClient(), []);
 
-  // Main tabs and filters
   const [activeTab, setActiveTab] = useState<Tab>("announcements");
   const [chatFilter, setChatFilter] = useState<ChatFilter>("all");
   const [chatSearch, setChatSearch] = useState("");
 
-  // Data
   const [announcements, setAnnouncements] = useState<Post[]>([]);
   const [updates, setUpdates] = useState<Post[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  // Loading states
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pinningId, setPinningId] = useState<string | null>(null);
 
-  // Post form
   const [showForm, setShowForm] = useState(false);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [title, setTitle] = useState("");
@@ -46,13 +43,10 @@ export default function AdminMessagesPage() {
     "everyone"
   );
 
-  // Notifications
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // -------------------------------------
   // LOAD ANNOUNCEMENTS AND WHATSAPP UPDATES
-  // -------------------------------------
 
   const loadPosts = useCallback(async () => {
     const { data: announcementData, error: announcementError } =
@@ -79,9 +73,7 @@ export default function AdminMessagesPage() {
     }
   }, [supabase]);
 
-  // -------------------------------------
-  // LOAD MEMBERS CHAT WITH SENDER DETAILS
-  // -------------------------------------
+  // LOAD MEMBERS CHAT
 
   const loadMessages = useCallback(async () => {
     const { data, error: chatError } = await supabase
@@ -152,9 +144,7 @@ export default function AdminMessagesPage() {
     );
   }, [supabase]);
 
-  // -------------------------------------
   // REFRESH ALL DATA
-  // -------------------------------------
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
@@ -165,9 +155,7 @@ export default function AdminMessagesPage() {
     setLoading(false);
   }, [loadPosts, loadMessages]);
 
-  // -------------------------------------
   // INITIAL LOAD + REALTIME CHAT
-  // -------------------------------------
 
   useEffect(() => {
     refreshAll();
@@ -192,9 +180,7 @@ export default function AdminMessagesPage() {
     };
   }, [refreshAll, loadMessages, supabase]);
 
-  // -------------------------------------
   // POST FORM FUNCTIONS
-  // -------------------------------------
 
   function openNewForm() {
     setEditingPost(null);
@@ -223,13 +209,18 @@ export default function AdminMessagesPage() {
     setContent("");
   }
 
-  // -------------------------------------
   // SAVE ANNOUNCEMENT / WHATSAPP UPDATE
-  // -------------------------------------
 
   async function savePost() {
     if (!title.trim() || !content.trim()) {
       setError("Please enter both title and message.");
+      return;
+    }
+
+    if (
+      activeTab !== "announcements" &&
+      activeTab !== "whatsapp"
+    ) {
       return;
     }
 
@@ -271,11 +262,16 @@ export default function AdminMessagesPage() {
     setSaving(false);
   }
 
-  // -------------------------------------
   // DELETE ANNOUNCEMENT / WHATSAPP UPDATE
-  // -------------------------------------
 
   async function deletePost(post: Post) {
+    if (
+      activeTab !== "announcements" &&
+      activeTab !== "whatsapp"
+    ) {
+      return;
+    }
+
     if (!window.confirm(`Delete "${post.title}"?`)) return;
 
     setDeletingId(post.id);
@@ -302,9 +298,7 @@ export default function AdminMessagesPage() {
     setDeletingId(null);
   }
 
-  // -------------------------------------
   // PIN / UNPIN CHAT MESSAGE
-  // -------------------------------------
 
   async function togglePin(item: ChatMessage) {
     if (pinningId) return;
@@ -361,9 +355,7 @@ export default function AdminMessagesPage() {
     setPinningId(null);
   }
 
-  // -------------------------------------
   // DELETE CHAT MESSAGE
-  // -------------------------------------
 
   async function deleteMessage(message: ChatMessage) {
     if (
@@ -396,9 +388,7 @@ export default function AdminMessagesPage() {
     setDeletingId(null);
   }
 
-  // -------------------------------------
   // DERIVED DATA
-  // -------------------------------------
 
   const pinnedMessages = messages.filter(
     (item) => item.is_pinned
@@ -421,9 +411,7 @@ export default function AdminMessagesPage() {
   const currentPosts =
     activeTab === "announcements" ? announcements : updates;
 
-  // -------------------------------------
   // LOADING SCREEN
-  // -------------------------------------
 
   if (loading) {
     return (
@@ -434,13 +422,12 @@ export default function AdminMessagesPage() {
     );
   }
 
-  // -------------------------------------
   // MAIN PAGE
-  // -------------------------------------
 
   return (
-    <section className="w-full p-6 text-[#F5F1E8] sm:p-10">
-      {/* Page Header */}
+    <section className="w-full p-4 text-[#F5F1E8] sm:p-6 lg:p-10">
+      {/* PAGE HEADER */}
+
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold tracking-[0.25em] text-[#D9A441]">
@@ -466,7 +453,8 @@ export default function AdminMessagesPage() {
         </button>
       </div>
 
-      {/* Notifications */}
+      {/* NOTIFICATIONS */}
+
       {success && (
         <div className="mb-5 rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-400">
           {success}
@@ -479,7 +467,8 @@ export default function AdminMessagesPage() {
         </div>
       )}
 
-      {/* Statistics Component */}
+      {/* STATISTICS */}
+
       <MessagesStats
         announcementsCount={announcements.length}
         messagesCount={messages.length}
@@ -487,7 +476,8 @@ export default function AdminMessagesPage() {
         updatesCount={updates.length}
       />
 
-      {/* Tabs Component */}
+      {/* FOUR MAIN TABS */}
+
       <MessagesTabs
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -498,8 +488,10 @@ export default function AdminMessagesPage() {
         }}
       />
 
-      {/* Announcements / WhatsApp Component */}
-      {activeTab !== "chat" && (
+      {/* EMERGENCY ANNOUNCEMENTS */}
+
+      {(activeTab === "announcements" ||
+        activeTab === "whatsapp") && (
         <AnnouncementsManager
           activeTab={activeTab}
           posts={currentPosts}
@@ -521,7 +513,8 @@ export default function AdminMessagesPage() {
         />
       )}
 
-      {/* Members Chat Component */}
+      {/* MEMBERS CHAT */}
+
       {activeTab === "chat" && (
         <MembersChatManager
           messages={messages}
@@ -537,6 +530,10 @@ export default function AdminMessagesPage() {
           onDeleteMessage={deleteMessage}
         />
       )}
+
+      {/* AI ASSISTANT */}
+
+      {activeTab === "ai" && <AIAssistantPanel />}
     </section>
   );
 }

@@ -58,6 +58,7 @@ export type AttendanceReportFilters = {
   category: AttendanceCategory | "all";
   memberId: string;
   reportType?: AttendanceReportType;
+  eventId?: string;
 };
 
 export type AttendanceEventSummary = {

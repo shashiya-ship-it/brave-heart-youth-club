@@ -11,6 +11,37 @@ import type {
   AttendanceRecord,
 } from "../lib/attendanceTypes";
 
+function getErrorMessage(
+  error: unknown,
+  fallback: string
+): string {
+  if (error && typeof error === "object") {
+    const supabaseError = error as {
+      message?: string;
+      details?: string;
+      hint?: string;
+      code?: string;
+    };
+
+    const parts = [
+      supabaseError.message,
+      supabaseError.details,
+      supabaseError.hint,
+      supabaseError.code ? `Code: ${supabaseError.code}` : "",
+    ].filter(Boolean);
+
+    if (parts.length > 0) {
+      return parts.join(" | ");
+    }
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return fallback;
+}
+
 export function useAttendance() {
   const [events, setEvents] = useState<AttendanceEvent[]>([]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
@@ -27,24 +58,25 @@ export function useAttendance() {
     try {
       const supabase = createClient();
 
-      // Verify logged-in user
       const {
         data: { user },
         error: authError,
       } = await supabase.auth.getUser();
 
-      if (authError || !user) {
+      if (authError) throw authError;
+      if (!user) {
         throw new Error("Please sign in to access Attendance.");
       }
 
-      // Verify administrator account
       const { data: admin, error: adminError } = await supabase
         .from("shop_admins")
         .select("user_id")
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (adminError || !admin) {
+      if (adminError) throw adminError;
+
+      if (!admin) {
         throw new Error("You do not have permission to manage Attendance.");
       }
 
@@ -54,19 +86,13 @@ export function useAttendance() {
         .eq("id", user.id)
         .single();
 
-      if (
-        profileError ||
-        !profile ||
-        !["admin", "creator"].includes(profile.role)
-      ) {
+      if (profileError) throw profileError;
+
+      if (!profile || !["admin", "creator"].includes(profile.role)) {
         throw new Error("Administrator access is required.");
       }
 
-      // Load approved members
-      const {
-        data: memberData,
-        error: memberError,
-      } = await supabase
+      const { data: memberData, error: memberError } = await supabase
         .from("profiles")
         .select("id, full_name")
         .eq("role", "member")
@@ -83,11 +109,7 @@ export function useAttendance() {
         }))
       );
 
-      // Load attendance events
-      const {
-        data: eventData,
-        error: eventError,
-      } = await supabase
+      const { data: eventData, error: eventError } = await supabase
         .from("attendance_events")
         .select("*")
         .order("event_date", { ascending: false })
@@ -95,11 +117,7 @@ export function useAttendance() {
 
       if (eventError) throw eventError;
 
-      // Load attendance records
-      const {
-        data: recordData,
-        error: recordError,
-      } = await supabase
+      const { data: recordData, error: recordError } = await supabase
         .from("attendance_records")
         .select("*")
         .order("created_at", { ascending: true });
@@ -109,11 +127,12 @@ export function useAttendance() {
       setEvents((eventData || []) as AttendanceEvent[]);
       setRecords((recordData || []) as AttendanceRecord[]);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to load attendance data.";
+      const message = getErrorMessage(
+        err,
+        "Unable to load attendance data."
+      );
 
+      console.error("Attendance loading error:", err);
       setError(message);
     } finally {
       setLoading(false);
@@ -134,9 +153,8 @@ export function useAttendance() {
           error: authError,
         } = await supabase.auth.getUser();
 
-        if (authError || !user) {
-          throw new Error("Please sign in again.");
-        }
+        if (authError) throw authError;
+        if (!user) throw new Error("Please sign in again.");
 
         if (!form.title.trim()) {
           throw new Error("Please enter an event name.");
@@ -146,7 +164,6 @@ export function useAttendance() {
           throw new Error("Please select an event date.");
         }
 
-        // Create event
         const { data: event, error: eventError } = await supabase
           .from("attendance_events")
           .insert({
@@ -161,7 +178,10 @@ export function useAttendance() {
 
         if (eventError) throw eventError;
 
-        // Load current approved members again
+        if (!event) {
+          throw new Error("Attendance event could not be created.");
+        }
+
         const { data: approvedMembers, error: memberError } =
           await supabase
             .from("profiles")
@@ -171,7 +191,6 @@ export function useAttendance() {
             .order("full_name", { ascending: true });
 
         if (memberError) {
-          // Roll back event if member loading fails
           await supabase
             .from("attendance_events")
             .delete()
@@ -180,7 +199,6 @@ export function useAttendance() {
           throw memberError;
         }
 
-        // Create one attendance record per approved member
         if (approvedMembers && approvedMembers.length > 0) {
           const snapshot = approvedMembers.map((member) => ({
             event_id: event.id,
@@ -194,7 +212,6 @@ export function useAttendance() {
             .insert(snapshot);
 
           if (snapshotError) {
-            // Roll back event if snapshot creation fails
             await supabase
               .from("attendance_events")
               .delete()
@@ -211,11 +228,12 @@ export function useAttendance() {
           eventId: event.id,
         };
       } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to create attendance event.";
+        const message = getErrorMessage(
+          err,
+          "Unable to create attendance event."
+        );
 
+        console.error("Create attendance event error:", err);
         setError(message);
 
         return {
@@ -249,36 +267,61 @@ export function useAttendance() {
           error: authError,
         } = await supabase.auth.getUser();
 
-        if (authError || !user) {
-          throw new Error("Please sign in again.");
+        if (authError) throw authError;
+        if (!user) throw new Error("Please sign in again.");
+
+        if (!eventId) {
+          throw new Error("Please select an attendance event.");
         }
 
-        const updatedRecords = attendance.map((item) => ({
-          event_id: eventId,
-          member_id: item.member_id,
-          is_present: item.is_present,
-          updated_at: new Date().toISOString(),
-        }));
-
-        if (updatedRecords.length > 0) {
-          const { error: updateError } = await supabase
-            .from("attendance_records")
-            .upsert(updatedRecords, {
-              onConflict: "event_id,member_id",
-            });
-
-          if (updateError) throw updateError;
+        if (attendance.length === 0) {
+          throw new Error("No member attendance records were found.");
         }
+
+        // Include member_name because attendance_records.member_name is NOT NULL.
+        const updatedRecords = attendance.map((item) => {
+          const existingRecord = records.find(
+            (record) =>
+              record.event_id === eventId &&
+              record.member_id === item.member_id
+          );
+
+          const member = members.find(
+            (currentMember) => currentMember.id === item.member_id
+          );
+
+          const memberName =
+            existingRecord?.member_name ||
+            member?.full_name ||
+            "Unnamed Member";
+
+          return {
+            event_id: eventId,
+            member_id: item.member_id,
+            member_name: memberName,
+            is_present: item.is_present,
+            updated_at: new Date().toISOString(),
+          };
+        });
+
+        const { error: updateError } = await supabase
+          .from("attendance_records")
+          .upsert(updatedRecords, {
+            onConflict: "event_id,member_id",
+          });
+
+        if (updateError) throw updateError;
 
         await loadAttendance();
 
         return { success: true };
       } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to save attendance.";
+        const message = getErrorMessage(
+          err,
+          "Unable to save attendance."
+        );
 
+        console.error("Save attendance error:", err);
         setError(message);
 
         return {
@@ -289,7 +332,7 @@ export function useAttendance() {
         setSaving(false);
       }
     },
-    [loadAttendance]
+    [loadAttendance, records, members]
   );
 
   // Delete event and its attendance records
@@ -306,9 +349,8 @@ export function useAttendance() {
           error: authError,
         } = await supabase.auth.getUser();
 
-        if (authError || !user) {
-          throw new Error("Please sign in again.");
-        }
+        if (authError) throw authError;
+        if (!user) throw new Error("Please sign in again.");
 
         const { error: deleteError } = await supabase
           .from("attendance_events")
@@ -321,11 +363,12 @@ export function useAttendance() {
 
         return { success: true };
       } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unable to delete attendance event.";
+        const message = getErrorMessage(
+          err,
+          "Unable to delete attendance event."
+        );
 
+        console.error("Delete attendance event error:", err);
         setError(message);
 
         return {
@@ -339,7 +382,6 @@ export function useAttendance() {
     [loadAttendance]
   );
 
-  // Load initial data
   useEffect(() => {
     loadAttendance();
   }, [loadAttendance]);
