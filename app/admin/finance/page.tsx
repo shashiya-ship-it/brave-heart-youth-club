@@ -16,9 +16,11 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Receipt,
+  ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import MembershipFees from "./components/MembershipFees";
+import FinanceAccessManager from "./components/FinanceAccessManager";
 
 type Transaction = {
   id: string;
@@ -60,7 +62,7 @@ const emptyForm = {
 };
 
 export default function FinancePage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,6 +75,62 @@ export default function FinancePage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [form, setForm] = useState(emptyForm);
+
+  const [isCreator, setIsCreator] = useState(false);
+  const [canManageFinance, setCanManageFinance] = useState(false);
+  const [permissionLoading, setPermissionLoading] = useState(true);
+
+  // Load current user's Finance permissions
+  const loadFinancePermissions = useCallback(async () => {
+    setPermissionLoading(true);
+
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      setIsCreator(false);
+      setCanManageFinance(false);
+      setPermissionLoading(false);
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      setError(profileError.message);
+      setIsCreator(false);
+      setCanManageFinance(false);
+      setPermissionLoading(false);
+      return;
+    }
+
+    const creator = profile?.role === "creator";
+
+    const { data: permission, error: permissionError } =
+      await supabase.rpc("can_manage_finance");
+
+    if (permissionError) {
+      setError(permissionError.message);
+      setIsCreator(creator);
+      setCanManageFinance(false);
+      setPermissionLoading(false);
+      return;
+    }
+
+    setIsCreator(creator);
+    setCanManageFinance(permission === true);
+    setPermissionLoading(false);
+  }, [supabase]);
+
+  useEffect(() => {
+    loadFinancePermissions();
+  }, [loadFinancePermissions]);
 
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
@@ -143,6 +201,8 @@ export default function FinancePage() {
   }, [transactions, filter, search, dateFilter]);
 
   function openAddForm(type: "income" | "expense") {
+    if (!canManageFinance) return;
+
     setEditingId(null);
 
     setForm({
@@ -157,6 +217,8 @@ export default function FinancePage() {
   }
 
   function openEditForm(item: Transaction) {
+    if (!canManageFinance) return;
+
     if (
       item.category === "Membership Fees" &&
       item.description?.includes("Payment ID:")
@@ -185,6 +247,11 @@ export default function FinancePage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (!canManageFinance || permissionLoading) {
+      setError("You do not have permission to manage Finance.");
+      return;
+    }
 
     const amount = Number(form.amount);
 
@@ -243,6 +310,8 @@ export default function FinancePage() {
   }
 
   async function deleteTransaction(id: string) {
+    if (!canManageFinance || permissionLoading) return;
+
     const item = transactions.find((transaction) => transaction.id === id);
 
     if (
@@ -301,7 +370,6 @@ export default function FinancePage() {
   return (
     <div className="min-h-screen bg-[#080808] px-4 py-8 text-[#F5F1E8] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
-
         {/* Header */}
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
@@ -317,14 +385,40 @@ export default function FinancePage() {
             <p className="mt-2 text-sm text-white/45">
               Track your youth club income, expenses and financial records.
             </p>
+
+            {!permissionLoading && (
+              <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs">
+                <ShieldCheck
+                  size={13}
+                  className={
+                    canManageFinance ? "text-green-400" : "text-white/40"
+                  }
+                />
+                <span
+                  className={
+                    canManageFinance ? "text-green-400" : "text-white/50"
+                  }
+                >
+                  {isCreator
+                    ? "Creator - Full Access"
+                    : canManageFinance
+                      ? "Finance Manager - Full Access"
+                      : "Admin - View Only"}
+                </span>
+              </div>
+            )}
           </div>
 
           <button
+            type="button"
             onClick={fetchTransactions}
             disabled={loading}
             className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-bold transition hover:border-[#D9A441]/50 hover:text-[#D9A441] disabled:opacity-50"
           >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
             Refresh
           </button>
         </div>
@@ -340,6 +434,11 @@ export default function FinancePage() {
           <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-300">
             {success}
           </div>
+        )}
+
+        {/* Creator Finance Access Manager */}
+        {!permissionLoading && isCreator && (
+          <FinanceAccessManager />
         )}
 
         {/* Summary Cards */}
@@ -370,91 +469,105 @@ export default function FinancePage() {
         </div>
 
         {/* Add Transaction */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <button
-            onClick={() => openAddForm("income")}
-            className="group flex items-center justify-between rounded-2xl border border-green-500/20 bg-green-500/[0.06] p-5 text-left transition hover:border-green-500/50 hover:bg-green-500/[0.10]"
-          >
-            <div>
-              <div className="text-sm font-bold text-green-400">
-                Add Income
+        {permissionLoading ? (
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#111111] p-6 text-sm text-white/40">
+            <Loader2 size={18} className="animate-spin text-[#D9A441]" />
+            Checking Finance permissions...
+          </div>
+        ) : canManageFinance ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => openAddForm("income")}
+              className="group flex items-center justify-between rounded-2xl border border-green-500/20 bg-green-500/[0.06] p-5 text-left transition hover:border-green-500/50 hover:bg-green-500/[0.10]"
+            >
+              <div>
+                <div className="text-sm font-bold text-green-400">
+                  Add Income
+                </div>
+                <p className="mt-1 text-xs text-white/45">
+                  Record money received by the club.
+                </p>
               </div>
-              <p className="mt-1 text-xs text-white/45">
-                Record money received by the club.
-              </p>
-            </div>
 
-            <div className="rounded-xl bg-green-500/15 p-3 text-green-400 transition group-hover:scale-110">
-              <Plus size={22} />
-            </div>
-          </button>
-
-          <button
-            onClick={() => openAddForm("expense")}
-            className="group flex items-center justify-between rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5 text-left transition hover:border-red-500/50 hover:bg-red-500/[0.10]"
-          >
-            <div>
-              <div className="text-sm font-bold text-red-400">
-                Add Expense
+              <div className="rounded-xl bg-green-500/15 p-3 text-green-400 transition group-hover:scale-110">
+                <Plus size={22} />
               </div>
-              <p className="mt-1 text-xs text-white/45">
-                Record money spent by the club.
-              </p>
-            </div>
+            </button>
 
-            <div className="rounded-xl bg-red-500/15 p-3 text-red-400 transition group-hover:scale-110">
-              <Plus size={22} />
-            </div>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => openAddForm("expense")}
+              className="group flex items-center justify-between rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5 text-left transition hover:border-red-500/50 hover:bg-red-500/[0.10]"
+            >
+              <div>
+                <div className="text-sm font-bold text-red-400">
+                  Add Expense
+                </div>
+                <p className="mt-1 text-xs text-white/45">
+                  Record money spent by the club.
+                </p>
+              </div>
 
-        {/* Membership Fees - refresh Finance after payment changes */}
-        <MembershipFees onPaymentChanged={fetchTransactions} />
+              <div className="rounded-xl bg-red-500/15 p-3 text-red-400 transition group-hover:scale-110">
+                <Plus size={22} />
+              </div>
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-white/10 bg-[#111111] p-5">
+            <p className="text-sm font-semibold text-white/70">
+              View Only Access
+            </p>
+            <p className="mt-1 text-xs text-white/40">
+              You can view club financial records. Only the Creator and
+              selected Finance Admins can add, edit or delete transactions.
+            </p>
+          </div>
+        )}
+
+        {/* Membership Fees */}
+        <MembershipFees
+          onPaymentChanged={fetchTransactions}
+          canManageFinance={canManageFinance && !permissionLoading}
+        />
 
         {/* Transactions */}
         <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111111]">
           <div className="border-b border-white/10 p-5 sm:p-6">
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
               <div>
-                <h2 className="text-xl font-black">Transaction History</h2>
+                <h2 className="text-xl font-black">
+                  Transaction History
+                </h2>
                 <p className="mt-1 text-xs text-white/40">
                   View and manage all club financial transactions.
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setFilter("all")}
-                  className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-                    filter === "all"
-                      ? "bg-[#D9A441] text-black"
-                      : "bg-white/5 text-white/55 hover:bg-white/10"
-                  }`}
-                >
-                  All
-                </button>
-
-                <button
-                  onClick={() => setFilter("income")}
-                  className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-                    filter === "income"
-                      ? "bg-green-500 text-black"
-                      : "bg-white/5 text-white/55 hover:bg-white/10"
-                  }`}
-                >
-                  Income
-                </button>
-
-                <button
-                  onClick={() => setFilter("expense")}
-                  className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-                    filter === "expense"
-                      ? "bg-red-500 text-black"
-                      : "bg-white/5 text-white/55 hover:bg-white/10"
-                  }`}
-                >
-                  Expenses
-                </button>
+                {[
+                  { value: "all", label: "All" },
+                  { value: "income", label: "Income" },
+                  { value: "expense", label: "Expenses" },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setFilter(option.value)}
+                    className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+                      filter === option.value
+                        ? option.value === "income"
+                          ? "bg-green-500 text-black"
+                          : option.value === "expense"
+                            ? "bg-red-500 text-black"
+                            : "bg-[#D9A441] text-black"
+                        : "bg-white/5 text-white/55 hover:bg-white/10"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -487,7 +600,10 @@ export default function FinancePage() {
 
           {loading ? (
             <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-white/45">
-              <Loader2 className="animate-spin text-[#D9A441]" size={22} />
+              <Loader2
+                className="animate-spin text-[#D9A441]"
+                size={22}
+              />
               Loading transactions...
             </div>
           ) : filteredTransactions.length === 0 ? (
@@ -496,11 +612,13 @@ export default function FinancePage() {
                 <Receipt size={32} />
               </div>
 
-              <h3 className="text-lg font-bold">No Transactions Found</h3>
+              <h3 className="text-lg font-bold">
+                No Transactions Found
+              </h3>
 
               <p className="mt-2 max-w-sm text-sm text-white/40">
-                No financial records match your search. Add your first income
-                or expense to get started.
+                No financial records match your search. Add your first
+                income or expense to get started.
               </p>
             </div>
           ) : (
@@ -565,7 +683,7 @@ export default function FinancePage() {
                                 Membership Fee
                               </span>
                             </div>
-                          ) : (
+                          ) : canManageFinance && !permissionLoading ? (
                             <div className="flex justify-end gap-2">
                               <ActionButton
                                 label="Edit"
@@ -581,6 +699,10 @@ export default function FinancePage() {
                               >
                                 <Trash2 size={15} />
                               </ActionButton>
+                            </div>
+                          ) : (
+                            <div className="text-right text-xs text-white/30">
+                              View Only
                             </div>
                           )}
                         </td>
@@ -636,7 +758,7 @@ export default function FinancePage() {
                         <span className="text-xs font-semibold text-[#D9A441]">
                           Managed automatically
                         </span>
-                      ) : (
+                      ) : canManageFinance && !permissionLoading ? (
                         <div className="flex gap-2">
                           <ActionButton
                             label="Edit"
@@ -653,6 +775,10 @@ export default function FinancePage() {
                             <Trash2 size={15} />
                           </ActionButton>
                         </div>
+                      ) : (
+                        <span className="text-xs text-white/30">
+                          View Only
+                        </span>
                       )}
                     </div>
                   </div>
@@ -667,7 +793,7 @@ export default function FinancePage() {
         </section>
 
         {/* Add/Edit Modal */}
-        {showForm && (
+        {showForm && canManageFinance && !permissionLoading && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
             <div className="my-auto w-full max-w-xl rounded-2xl border border-[#D9A441]/25 bg-[#111111] shadow-2xl shadow-black/50">
               <div className="flex items-center justify-between border-b border-white/10 p-5 sm:p-6">
@@ -682,6 +808,7 @@ export default function FinancePage() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setShowForm(false)}
                   className="rounded-lg p-2 text-white/50 transition hover:bg-white/10 hover:text-white"
                   aria-label="Close form"

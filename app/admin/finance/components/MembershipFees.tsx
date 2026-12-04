@@ -33,12 +33,14 @@ type Payment = {
 
 interface MembershipFeesProps {
   onPaymentChanged?: () => Promise<void>;
+  canManageFinance: boolean;
 }
 
 const MONTHLY_FEE = 50;
 
 function getCurrentMonth() {
   const now = new Date();
+
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
@@ -61,6 +63,7 @@ function getRoleLabel(role: Member["role"]) {
 
 export default function MembershipFees({
   onPaymentChanged,
+  canManageFinance,
 }: MembershipFeesProps) {
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
   const [members, setMembers] = useState<Member[]>([]);
@@ -139,7 +142,13 @@ export default function MembershipFees({
   }
 
   async function confirmPayment(member: Member) {
-    if (paidMemberIds.has(member.id) || actionId !== null) return;
+    if (
+      !canManageFinance ||
+      paidMemberIds.has(member.id) ||
+      actionId !== null
+    ) {
+      return;
+    }
 
     const monthLabel = new Date(
       `${selectedMonth}-01T00:00:00`
@@ -190,7 +199,7 @@ export default function MembershipFees({
   }
 
   async function undoPayment(member: Member, payment: Payment) {
-    if (actionId !== null) return;
+    if (!canManageFinance || actionId !== null) return;
 
     const monthLabel = new Date(
       `${selectedMonth}-01T00:00:00`
@@ -247,14 +256,34 @@ export default function MembershipFees({
           <p className="mt-2 text-sm text-gray-500">
             Monthly fee: LKR 50 per Member, Admin and Creator.
           </p>
+
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs">
+            <ShieldCheck
+              size={13}
+              className={
+                canManageFinance ? "text-green-400" : "text-white/40"
+              }
+            />
+            <span
+              className={
+                canManageFinance ? "text-green-400" : "text-white/50"
+              }
+            >
+              {canManageFinance ? "Payment Management Enabled" : "View Only"}
+            </span>
+          </div>
         </div>
 
         <button
+          type="button"
           onClick={refreshAllData}
           disabled={loading || actionId !== null}
           className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-gray-300 transition hover:border-[#D9A441] hover:text-[#D9A441] disabled:opacity-50"
         >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          <RefreshCw
+            size={16}
+            className={loading ? "animate-spin" : ""}
+          />
           Refresh
         </button>
       </div>
@@ -449,14 +478,22 @@ export default function MembershipFees({
                       </td>
 
                       <td className="p-5">
-                        {isPaid && payment ? (
+                        {!canManageFinance ? (
+                          <span className="text-xs text-white/30">
+                            View Only
+                          </span>
+                        ) : isPaid && payment ? (
                           <button
+                            type="button"
                             onClick={() => undoPayment(member, payment)}
                             disabled={isBusy || actionId !== null}
                             className="inline-flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {isBusy ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <Loader2
+                                size={14}
+                                className="animate-spin"
+                              />
                             ) : (
                               <Undo2 size={14} />
                             )}
@@ -464,12 +501,16 @@ export default function MembershipFees({
                           </button>
                         ) : (
                           <button
+                            type="button"
                             onClick={() => confirmPayment(member)}
                             disabled={isBusy || actionId !== null}
                             className="flex items-center gap-2 rounded-lg bg-[#D9A441] px-3 py-2 text-xs font-bold text-black transition hover:bg-[#e9b957] disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {isBusy ? (
-                              <Loader2 size={14} className="animate-spin" />
+                              <Loader2
+                                size={14}
+                                className="animate-spin"
+                              />
                             ) : (
                               <CheckCircle2 size={14} />
                             )}
@@ -494,9 +535,10 @@ export default function MembershipFees({
         <p className="mt-2 text-xs leading-6 text-gray-400">
           When a payment is confirmed, LKR 50 is automatically recorded as
           Membership Fees income in Finance. If a payment is undone, its
-          related Finance Income transaction is also removed. This applies
-          to Members, Admins and Creator. Duplicate payments for the same
-          person and month are prevented by the database.
+          related Finance Income transaction is also removed. Only the
+          Creator and selected Finance Admins can record or undo payments.
+          Duplicate payments for the same person and month are prevented
+          by the database.
         </p>
       </div>
     </section>
