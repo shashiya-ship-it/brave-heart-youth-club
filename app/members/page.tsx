@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -103,6 +102,7 @@ const emptyLeadershipForm = {
   full_name: "",
   age: "",
   address: "",
+  contact_number: "",
   position: "President",
   custom_position: "",
   image_url: "",
@@ -330,6 +330,7 @@ export default function MembersPage() {
         full_name: item.full_name,
         age: item.age?.toString() || "",
         address: item.address || "",
+        contact_number: item.contact_number || "",
         position: isStandardPosition ? item.position : "Other",
         custom_position: isStandardPosition ? "" : item.position,
         image_url: item.image_url || "",
@@ -459,6 +460,8 @@ export default function MembersPage() {
           ? Number(leadershipForm.age)
           : null,
         address: leadershipForm.address.trim() || null,
+        contact_number:
+          leadershipForm.contact_number.trim() || null,
         position: finalPosition,
         image_url: imageUrl,
       };
@@ -861,6 +864,16 @@ export default function MembersPage() {
                                   />
                                   <span>{item.address}</span>
                                 </p>
+                              )}
+
+                              {item.contact_number && (
+                                <a
+                                  href={`tel:${item.contact_number}`}
+                                  className="inline-flex items-center gap-2 rounded-lg bg-[#D9A441] px-4 py-2.5 text-xs font-bold text-black transition hover:bg-[#edbd5c]"
+                                >
+                                  <Phone size={14} />
+                                  {item.contact_number}
+                                </a>
                               )}
                             </div>
 
@@ -1302,6 +1315,25 @@ export default function MembersPage() {
                   }
                   placeholder="Enter address"
                   className="w-full resize-none rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-[#D9A441]"
+                />
+              </div>
+
+              {/* LEADERSHIP CONTACT NUMBER */}
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-white/60">
+                  Contact Number (Optional)
+                </label>
+                <input
+                  type="tel"
+                  value={leadershipForm.contact_number}
+                  onChange={(e) =>
+                    setLeadershipForm({
+                      ...leadershipForm,
+                      contact_number: e.target.value,
+                    })
+                  }
+                  placeholder="Enter contact number"
+                  className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-[#D9A441]"
                 />
               </div>
 
