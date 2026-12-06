@@ -41,10 +41,14 @@ export async function POST(request: Request) {
     // 1. Verify Supabase login
     const supabase = await createClient();
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+const authorization = request.headers.get("Authorization");
+
+const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+
+const {
+  data: { user },
+  error: authError,
+} = await supabase.auth.getUser(token);
 
     if (authError || !user) {
       return NextResponse.json(
