@@ -43,6 +43,7 @@ export default function ReportsPage() {
   } = useReports();
 
   const [language, setLanguage] = useState<ReportLanguage>("si");
+
   const [selectedTemplate, setSelectedTemplate] =
     useState<ReportType | null>(null);
 
@@ -95,19 +96,57 @@ export default function ReportsPage() {
 
   // Save report
   const handleSave = async (status: ReportStatus) => {
-    if (!report) return;
+    if (!report || saving) return;
 
+    const isSinhala = report.language === "si";
+
+    // Validate report title
     if (!report.title.trim()) {
       setNotice(
-        language === "si"
+        isSinhala
           ? "කරුණාකර වාර්තාවේ නම ඇතුළත් කරන්න."
-          : "Please enter a report title."
+          : "Please enter the report title."
+      );
+      return;
+    }
+
+    // Validate club name
+    if (!report.clubName.trim()) {
+      setNotice(
+        isSinhala
+          ? "කරුණාකර සමාජයේ නම ඇතුළත් කරන්න."
+          : "Please enter the club name."
       );
       return;
     }
 
     const values = report.values || {};
 
+    // Leadership Report validation
+    if (report.templateId === "leadership") {
+      const requiredFields = [
+        "meetingName",
+        "meetingDate",
+        "changeType",
+        "position",
+        "decisionDetails",
+      ];
+
+      const missingFields = requiredFields.filter((field) => {
+        return !String(values[field] || "").trim();
+      });
+
+      if (missingFields.length > 0) {
+        setNotice(
+          isSinhala
+            ? "කරුණාකර රැස්වීමේ නම, දිනය, වෙනස්වීමේ වර්ගය, තනතුර සහ නිල තීරණය ඇතුළත් කරන්න."
+            : "Please complete the meeting name, meeting date, change type, position and official decision."
+        );
+        return;
+      }
+    }
+
+    // Convert numeric values safely
     const numberOrNull = (value?: string) => {
       if (value === undefined || value === "") return null;
 
@@ -116,12 +155,15 @@ export default function ReportsPage() {
       return Number.isFinite(number) ? number : null;
     };
 
+    // Calculate financial balance
     const calculatedBalance =
       Number(values.income || 0) -
       Number(values.expenses || 0);
 
+    // Database payload
     const payload = {
       title: report.title,
+
       report_type: report.templateId,
       template_id: report.templateId,
       template_data: values,
@@ -132,6 +174,7 @@ export default function ReportsPage() {
       prepared_by: report.preparedBy || null,
 
       highlights: values.highlights || null,
+
       opening_members: numberOrNull(values.openingMembers),
       new_members: numberOrNull(values.newMembers),
       closing_members: numberOrNull(values.closingMembers),
@@ -149,6 +192,7 @@ export default function ReportsPage() {
       acknowledgements: values.acknowledgements || null,
     };
 
+    // Save to Supabase
     const result = await saveReport(
       report.id || null,
       payload,
@@ -163,14 +207,14 @@ export default function ReportsPage() {
       });
 
       setNotice(
-        language === "si"
+        isSinhala
           ? "වාර්තාව සාර්ථකව සුරැකුණා!"
           : "Report saved successfully!"
       );
     } else {
       setNotice(
         result.error ||
-          (language === "si"
+          (isSinhala
             ? "වාර්තාව සුරැකීමට නොහැකි වුණා."
             : "Could not save the report.")
       );
@@ -206,6 +250,7 @@ export default function ReportsPage() {
       };
     }
 
+    // Restore selected report
     setReport({
       id: row.id,
       templateId,
@@ -351,6 +396,7 @@ export default function ReportsPage() {
 
                 <div className="flex flex-wrap gap-3">
 
+                  {/* Mark Completed */}
                   <button
                     type="button"
                     disabled={saving}
@@ -364,6 +410,7 @@ export default function ReportsPage() {
                     Mark Completed
                   </button>
 
+                  {/* Archive */}
                   <button
                     type="button"
                     disabled={saving}

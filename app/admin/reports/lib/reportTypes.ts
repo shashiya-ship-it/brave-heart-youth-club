@@ -1,3 +1,4 @@
+
 export type ReportLanguage = "si" | "en";
 
 export type ReportStatus = "draft" | "completed" | "archived";
@@ -7,7 +8,8 @@ export type ReportType =
   | "monthly"
   | "financial"
   | "event"
-  | "membership";
+  | "membership"
+  | "leadership";
 
 export type ReportFieldType =
   | "text"
@@ -54,6 +56,8 @@ export type SavedReport = {
   id: string;
   title: string;
   report_type: ReportType;
+  template_id?: ReportType;
+  template_data?: Record<string, string> | null;
   club_name: string;
   reporting_period: string | null;
   language: ReportLanguage;

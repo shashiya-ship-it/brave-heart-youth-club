@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+
 import type { SavedReport, ReportStatus } from "../lib/reportTypes";
 
 export function useReports() {
@@ -13,28 +14,44 @@ export function useReports() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // LOAD REPORTS
   const loadReports = useCallback(async () => {
     setLoading(true);
     setError(null);
 
-    const { data, error: fetchError } = await supabase
-      .from("club_reports")
-      .select("*")
-      .order("created_at", { ascending: false });
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-    if (fetchError) {
-      setError(fetchError.message);
-    } else {
+      if (authError) throw authError;
+      if (!user) throw new Error("Please sign in again.");
+
+      const { data, error: fetchError } = await supabase
+        .from("club_reports")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (fetchError) throw fetchError;
+
       setReports((data || []) as SavedReport[]);
-    }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not load reports.";
 
-    setLoading(false);
+      setError(message);
+      setReports([]);
+    } finally {
+      setLoading(false);
+    }
   }, [supabase]);
 
   useEffect(() => {
     void loadReports();
   }, [loadReports]);
 
+  // SAVE / UPDATE REPORT
   const saveReport = async (
     reportId: string | null,
     payload: Record<string, unknown>,
@@ -57,17 +74,19 @@ export function useReports() {
         status,
       };
 
-      let savedId = reportId;
+      let savedId: string | null = reportId;
 
       if (reportId) {
         const { data, error: updateError } = await supabase
           .from("club_reports")
           .update(reportPayload)
           .eq("id", reportId)
+          .eq("created_by", user.id)
           .select("id")
           .single();
 
         if (updateError) throw updateError;
+
         savedId = data.id;
       } else {
         const { data, error: insertError } = await supabase
@@ -80,39 +99,69 @@ export function useReports() {
           .single();
 
         if (insertError) throw insertError;
+
         savedId = data.id;
       }
 
       await loadReports();
 
-      return { success: true, id: savedId, error: null };
+      return {
+        success: true,
+        id: savedId,
+        error: null,
+      };
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Could not save report.";
 
       setError(message);
 
-      return { success: false, id: null, error: message };
+      return {
+        success: false,
+        id: null,
+        error: message,
+      };
     } finally {
       setSaving(false);
     }
   };
 
+  // DELETE REPORT
   const deleteReport = async (reportId: string) => {
     setError(null);
 
-    const { error: deleteError } = await supabase
-      .from("club_reports")
-      .delete()
-      .eq("id", reportId);
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-    if (deleteError) {
-      setError(deleteError.message);
+      if (authError) throw authError;
+      if (!user) throw new Error("Please sign in again.");
+
+      const { data, error: deleteError } = await supabase
+        .from("club_reports")
+        .delete()
+        .eq("id", reportId)
+        .eq("created_by", user.id)
+        .select("id")
+        .maybeSingle();
+
+      if (deleteError) throw deleteError;
+
+      if (!data) {
+        throw new Error("Report not found or you do not have permission to delete it.");
+      }
+
+      await loadReports();
+      return true;
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not delete report.";
+
+      setError(message);
       return false;
     }
-
-    await loadReports();
-    return true;
   };
 
   return {

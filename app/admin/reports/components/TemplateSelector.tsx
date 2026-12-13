@@ -7,6 +7,7 @@ import {
   Wallet,
   Trophy,
   Users,
+  Crown,
   ArrowRight,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ const icons = {
   financial: Wallet,
   event: Trophy,
   membership: Users,
+  leadership: Crown,
 };
 
 const descriptionsSi: Record<ReportType, string> = {
@@ -33,6 +35,16 @@ const descriptionsSi: Record<ReportType, string> = {
   financial: "සමාජයේ ආදායම්, වියදම් සහ මූල්‍ය ශේෂය.",
   event: "සමාජයේ වැඩසටහන්, උත්සව සහ ව්‍යාපෘති පිළිබඳ විස්තර.",
   membership: "සමාජ සාමාජිකත්ව තොරතුරු සහ සාමාජික වෙනස්කම්.",
+  leadership: "සමාජයේ නායකත්ව පත්කිරීම්, යෝජනා, ස්ථිර කිරීම් සහ තනතුරු වෙනස්වීම්.",
+};
+
+const descriptionsEn: Record<ReportType, string> = {
+  annual: "Activities carried out and achievements gained by the club throughout the year.",
+  monthly: "Monthly meetings, activities and member participation.",
+  financial: "Club income, expenses and financial balance.",
+  event: "Details of club programs, events and projects.",
+  membership: "Club membership information and membership changes.",
+  leadership: "Official leadership appointments, nominations, confirmations and position changes.",
 };
 
 export default function TemplateSelector({
@@ -48,11 +60,15 @@ export default function TemplateSelector({
         </p>
 
         <h2 className="mt-2 text-2xl font-black text-[#F5F1E8]">
-          Select a Report Template
+          {language === "si"
+            ? "වාර්තා ආකෘතියක් තෝරන්න"
+            : "Select a Report Template"}
         </h2>
 
         <p className="mt-2 text-sm text-gray-400">
-          ඔබට අවශ්‍ය වාර්තා ආකෘතිය තෝරාගෙන අදාළ තොරතුරු ඇතුළත් කරන්න.
+          {language === "si"
+            ? "ඔබට අවශ්‍ය වාර්තා ආකෘතිය තෝරාගෙන අදාළ තොරතුරු ඇතුළත් කරන්න."
+            : "Choose a report template and enter the relevant information."}
         </p>
       </div>
 
@@ -79,21 +95,27 @@ export default function TemplateSelector({
 
                 {isSelected && (
                   <span className="text-xs font-bold text-[#D9A441]">
-                    Selected
+                    {language === "si" ? "තෝරා ඇත" : "Selected"}
                   </span>
                 )}
               </div>
 
               <h3 className="text-lg font-bold text-[#F5F1E8]">
-                {template.title}
+                {language === "si"
+                  ? template.titleSi
+                  : template.title}
               </h3>
 
               <p className="mt-3 flex-1 text-sm leading-7 text-gray-400">
-                {descriptionsSi[template.id]}
+                {language === "si"
+                  ? descriptionsSi[template.id]
+                  : descriptionsEn[template.id]}
               </p>
 
               <div className="mt-6 flex items-center gap-2 border-t border-white/10 pt-4 text-sm font-bold text-[#D9A441] transition group-hover:gap-3">
-                Use This Template
+                {language === "si"
+                  ? "මෙම ආකෘතිය භාවිතා කරන්න"
+                  : "Use This Template"}
                 <ArrowRight size={16} />
               </div>
             </button>

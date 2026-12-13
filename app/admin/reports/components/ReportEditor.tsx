@@ -10,10 +10,7 @@ import {
 } from "lucide-react";
 
 import { reportTemplates } from "../lib/reportTemplates";
-import type {
-  ReportData,
-  ReportLanguage,
-} from "../lib/reportTypes";
+import type { ReportData } from "../lib/reportTypes";
 
 type Props = {
   data: ReportData;
@@ -21,6 +18,28 @@ type Props = {
   onSave: () => void;
   saving?: boolean;
 };
+
+// Convert saved dates into the format required by HTML date inputs.
+function normalizeDate(value: string | undefined): string {
+  if (!value) return "";
+
+  const trimmed = value.trim();
+
+  // Already YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  // Convert MM/DD/YYYY
+  const usDate = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+
+  if (usDate) {
+    const [, month, day, year] = usDate;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  }
+
+  return "";
+}
 
 export default function ReportEditor({
   data,
@@ -60,7 +79,13 @@ export default function ReportEditor({
   };
 
   return (
-    <section className="space-y-6">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave();
+      }}
+      className="space-y-6"
+    >
       <div className="rounded-2xl border border-[#D9A441]/20 bg-[#111] p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
           <div className="rounded-xl bg-[#D9A441]/10 p-3 text-[#D9A441]">
@@ -71,6 +96,7 @@ export default function ReportEditor({
             <p className="text-xs font-bold uppercase tracking-widest text-[#D9A441]">
               {isSinhala ? "වාර්තා තොරතුරු" : "Report Information"}
             </p>
+
             <h2 className="mt-1 text-lg font-bold text-[#F5F1E8]">
               {isSinhala ? template.titleSi : template.title}
             </h2>
@@ -89,6 +115,7 @@ export default function ReportEditor({
                 updateDetails("clubName", event.target.value)
               }
               placeholder="Brave Heart Youth Club"
+              required
             />
           </label>
 
@@ -103,6 +130,7 @@ export default function ReportEditor({
                 updateDetails("title", event.target.value)
               }
               placeholder={isSinhala ? template.titleSi : template.title}
+              required
             />
           </label>
 
@@ -143,7 +171,9 @@ export default function ReportEditor({
           </p>
 
           <h2 className="mt-1 text-lg font-bold text-[#F5F1E8]">
-            {isSinhala ? "අවශ්‍ය තොරතුරු පුරවන්න" : "Complete the Required Fields"}
+            {isSinhala
+              ? "අවශ්‍ය තොරතුරු පුරවන්න"
+              : "Complete the Required Fields"}
           </h2>
 
           <p className="mt-1 text-xs text-white/40">
@@ -156,9 +186,17 @@ export default function ReportEditor({
         <div className="grid gap-5 sm:grid-cols-2">
           {template.fields.map((field) => {
             const label = isSinhala ? field.labelSi : field.label;
+
             const placeholder = isSinhala
               ? field.placeholderSi || ""
               : field.placeholder || "";
+
+            const currentValue = data.values[field.name] || "";
+
+            const inputValue =
+              field.type === "date"
+                ? normalizeDate(currentValue)
+                : currentValue;
 
             return (
               <label
@@ -169,6 +207,7 @@ export default function ReportEditor({
               >
                 <span>
                   {label}
+
                   {field.required && (
                     <span className="ml-1 text-red-400">*</span>
                   )}
@@ -178,7 +217,7 @@ export default function ReportEditor({
                   <textarea
                     rows={field.rows || 4}
                     className={`${fieldClass} resize-y leading-7`}
-                    value={data.values[field.name] || ""}
+                    value={inputValue}
                     onChange={(event) =>
                       updateValue(field.name, event.target.value)
                     }
@@ -191,7 +230,7 @@ export default function ReportEditor({
                     min={field.type === "number" ? "0" : undefined}
                     step={field.type === "number" ? "0.01" : undefined}
                     className={fieldClass}
-                    value={data.values[field.name] || ""}
+                    value={inputValue}
                     onChange={(event) =>
                       updateValue(field.name, event.target.value)
                     }
@@ -207,12 +246,12 @@ export default function ReportEditor({
 
       <div className="flex flex-wrap justify-end gap-3">
         <button
-          type="button"
-          onClick={onSave}
+          type="submit"
           disabled={saving || !data.clubName.trim()}
           className="rounded-xl bg-[#D9A441] px-6 py-3 text-sm font-bold text-black transition hover:bg-[#edbd60] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="mr-2 inline" size={17} />
+
           {saving
             ? isSinhala
               ? "සුරකිමින්..."
@@ -222,6 +261,6 @@ export default function ReportEditor({
               : "Save Draft"}
         </button>
       </div>
-    </section>
+    </form>
   );
 }
