@@ -109,7 +109,7 @@ export const reportTemplates: ReportTemplate[] = [
         label: "Meeting Name",
         labelSi: "රැස්වීමේ නම",
         type: "text",
-        required: true,
+        required: false,
       },
       {
         name: "meetingDate",
@@ -135,7 +135,7 @@ export const reportTemplates: ReportTemplate[] = [
         label: "Type of Leadership Change",
         labelSi: "නායකත්ව වෙනස්වීමේ වර්ගය",
         type: "text",
-        required: true,
+        required: false,
         placeholder: "Appointment / Resignation / Removal / Position Change / Term End",
         placeholderSi: "පත්කිරීම / ඉල්ලා අස්වීම / ඉවත් කිරීම / තනතුරු වෙනස් කිරීම / ධුර කාලය අවසන් වීම",
       },
@@ -207,7 +207,7 @@ export const reportTemplates: ReportTemplate[] = [
         labelSi: "රැස්වීමේ තීරණය සහ යෝජනාව",
         type: "textarea",
         rows: 5,
-        required: true,
+        required: false,
       },
       {
         name: "additionalNotes",

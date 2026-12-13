@@ -247,7 +247,7 @@ export default function ReportEditor({
       <div className="flex flex-wrap justify-end gap-3">
         <button
           type="submit"
-          disabled={saving || !data.clubName.trim()}
+          disabled={saving}
           className="rounded-xl bg-[#D9A441] px-6 py-3 text-sm font-bold text-black transition hover:bg-[#edbd60] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="mr-2 inline" size={17} />

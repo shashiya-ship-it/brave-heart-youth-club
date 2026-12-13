@@ -99,56 +99,11 @@ export default function ReportsPage() {
     if (!report || saving) return;
 
     const isSinhala = report.language === "si";
-
-    // Validate report title
-    if (!report.title.trim()) {
-      setNotice(
-        isSinhala
-          ? "කරුණාකර වාර්තාවේ නම ඇතුළත් කරන්න."
-          : "Please enter the report title."
-      );
-      return;
-    }
-
-    // Validate club name
-    if (!report.clubName.trim()) {
-      setNotice(
-        isSinhala
-          ? "කරුණාකර සමාජයේ නම ඇතුළත් කරන්න."
-          : "Please enter the club name."
-      );
-      return;
-    }
-
     const values = report.values || {};
-
-    // Leadership Report validation
-    if (report.templateId === "leadership") {
-      const requiredFields = [
-        "meetingName",
-        "meetingDate",
-        "changeType",
-        "position",
-        "decisionDetails",
-      ];
-
-      const missingFields = requiredFields.filter((field) => {
-        return !String(values[field] || "").trim();
-      });
-
-      if (missingFields.length > 0) {
-        setNotice(
-          isSinhala
-            ? "කරුණාකර රැස්වීමේ නම, දිනය, වෙනස්වීමේ වර්ගය, තනතුර සහ නිල තීරණය ඇතුළත් කරන්න."
-            : "Please complete the meeting name, meeting date, change type, position and official decision."
-        );
-        return;
-      }
-    }
 
     // Convert numeric values safely
     const numberOrNull = (value?: string) => {
-      if (value === undefined || value === "") return null;
+      if (value === undefined || value.trim() === "") return null;
 
       const number = Number(value);
 
@@ -161,14 +116,17 @@ export default function ReportsPage() {
       Number(values.expenses || 0);
 
     // Database payload
+    // Empty fields remain empty inside template_data.
     const payload = {
-      title: report.title,
+      title: report.title.trim() || "Untitled Report",
 
       report_type: report.templateId,
       template_id: report.templateId,
       template_data: values,
 
-      club_name: report.clubName,
+      club_name:
+        report.clubName.trim() || "Brave Heart Youth Club",
+
       reporting_period: report.period || null,
       language: report.language,
       prepared_by: report.preparedBy || null,
@@ -276,7 +234,6 @@ export default function ReportsPage() {
   };
 
   // Delete report
-  // Confirmation is handled inside SavedReports.tsx
   const handleDelete = async (reportId: string) => {
     const success = await deleteReport(reportId);
 
