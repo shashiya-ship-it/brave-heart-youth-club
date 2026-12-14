@@ -9,7 +9,9 @@ export type ReportType =
   | "financial"
   | "event"
   | "membership"
-  | "leadership";
+  | "leadership"
+  | "monthly_meeting"
+  | "membership_application";
 
 export type ReportFieldType =
   | "text"

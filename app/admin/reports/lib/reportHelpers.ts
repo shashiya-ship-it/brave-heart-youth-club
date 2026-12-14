@@ -1,9 +1,21 @@
+
 import type { ReportData, ReportLanguage } from "./reportTypes";
+import { reportTemplates } from "./reportTemplates";
 
 export function createEmptyReport(
   templateId: ReportData["templateId"],
   language: ReportLanguage = "si"
 ): ReportData {
+  const template = reportTemplates.find(
+    (item) => item.id === templateId
+  );
+
+  const initialValues: Record<string, string> = {};
+
+  template?.fields.forEach((field) => {
+    initialValues[field.name] = "";
+  });
+
   return {
     templateId,
     clubName: "Brave Heart Youth Club",
@@ -12,14 +24,20 @@ export function createEmptyReport(
     language,
     preparedBy: "",
     status: "draft",
-    values: {},
+    values: initialValues,
   };
 }
 
 export function formatReportDate(date?: string) {
   if (!date) return "—";
 
-  return new Date(date).toLocaleDateString("en-GB", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return date;
+  }
+
+  return parsedDate.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "long",
     year: "numeric",

@@ -23,6 +23,8 @@ export const reportTemplates: ReportTemplate[] = [
       { name: "acknowledgements", label: "Acknowledgements", labelSi: "ස්තුතිය", type: "textarea", rows: 3 },
     ],
   },
+
+  // Monthly Activity Report
   {
     id: "monthly",
     title: "Monthly Activity Report",
@@ -40,6 +42,8 @@ export const reportTemplates: ReportTemplate[] = [
       { name: "notes", label: "Additional Notes", labelSi: "අමතර සටහන්", type: "textarea", rows: 3 },
     ],
   },
+
+  // Financial Report
   {
     id: "financial",
     title: "Financial Report",
@@ -57,6 +61,8 @@ export const reportTemplates: ReportTemplate[] = [
       { name: "preparedBy", label: "Prepared / Checked By", labelSi: "සකස් කළේ / පරීක්ෂා කළේ", type: "text" },
     ],
   },
+
+  // Event / Project Report
   {
     id: "event",
     title: "Event / Project Report",
@@ -76,6 +82,8 @@ export const reportTemplates: ReportTemplate[] = [
       { name: "feedback", label: "Feedback & Recommendations", labelSi: "අදහස් සහ නිර්දේශ", type: "textarea", rows: 4 },
     ],
   },
+
+  // Membership Report
   {
     id: "membership",
     title: "Membership Report",
@@ -98,38 +106,14 @@ export const reportTemplates: ReportTemplate[] = [
     id: "leadership",
     title: "Leadership Appointment & Changes Report",
     titleSi: "නායකත්ව පත්කිරීම් හා වෙනස්වීම් වාර්තාව",
-    description:
-      "Official record of leadership nominations, appointments, resignations and position changes.",
-    descriptionSi:
-      "සමාජයේ නායකත්ව යෝජනා, පත්කිරීම්, ඉල්ලා අස්වීම් සහ තනතුරු වෙනස්වීම් පිළිබඳ නිල වාර්තාව.",
+    description: "Official record of leadership nominations, appointments, resignations and position changes.",
+    descriptionSi: "සමාජයේ නායකත්ව යෝජනා, පත්කිරීම්, ඉල්ලා අස්වීම් සහ තනතුරු වෙනස්වීම් පිළිබඳ නිල වාර්තාව.",
     icon: "Crown",
     fields: [
-      {
-        name: "meetingName",
-        label: "Meeting Name",
-        labelSi: "රැස්වීමේ නම",
-        type: "text",
-        required: false,
-      },
-      {
-        name: "meetingDate",
-        label: "Meeting Date",
-        labelSi: "රැස්වීම පැවැත්වූ දිනය",
-        type: "date",
-        required: true,
-      },
-      {
-        name: "meetingVenue",
-        label: "Meeting Venue",
-        labelSi: "රැස්වීම පැවැත්වූ ස්ථානය",
-        type: "text",
-      },
-      {
-        name: "meetingChairperson",
-        label: "Meeting Chairperson",
-        labelSi: "රැස්වීමේ සභාපති",
-        type: "text",
-      },
+      { name: "meetingName", label: "Meeting Name", labelSi: "රැස්වීමේ නම", type: "text", required: false },
+      { name: "meetingDate", label: "Meeting Date", labelSi: "රැස්වීම පැවැත්වූ දිනය", type: "date", required: true },
+      { name: "meetingVenue", label: "Meeting Venue", labelSi: "රැස්වීම පැවැත්වූ ස්ථානය", type: "text" },
+      { name: "meetingChairperson", label: "Meeting Chairperson", labelSi: "රැස්වීමේ සභාපති", type: "text" },
       {
         name: "changeType",
         label: "Type of Leadership Change",
@@ -148,30 +132,10 @@ export const reportTemplates: ReportTemplate[] = [
         placeholder: "President / Secretary / Treasurer",
         placeholderSi: "සභාපති / ලේකම් / භාණ්ඩාගාරික",
       },
-      {
-        name: "newPerson",
-        label: "Newly Appointed Person",
-        labelSi: "අලුතින් පත් වූ පුද්ගලයා",
-        type: "text",
-      },
-      {
-        name: "previousPerson",
-        label: "Previous Position Holder",
-        labelSi: "පෙර එම තනතුර දැරූ පුද්ගලයා",
-        type: "text",
-      },
-      {
-        name: "nominatedBy",
-        label: "Nominated / Proposed By",
-        labelSi: "යෝජනා කළ පුද්ගලයා",
-        type: "text",
-      },
-      {
-        name: "secondedBy",
-        label: "Seconded / Confirmed By",
-        labelSi: "යෝජනාව ස්ථිර කළ පුද්ගලයා",
-        type: "text",
-      },
+      { name: "newPerson", label: "Newly Appointed Person", labelSi: "අලුතින් පත් වූ පුද්ගලයා", type: "text" },
+      { name: "previousPerson", label: "Previous Position Holder", labelSi: "පෙර එම තනතුර දැරූ පුද්ගලයා", type: "text" },
+      { name: "nominatedBy", label: "Nominated / Proposed By", labelSi: "යෝජනා කළ පුද්ගලයා", type: "text" },
+      { name: "secondedBy", label: "Seconded / Confirmed By", labelSi: "යෝජනාව ස්ථිර කළ පුද්ගලයා", type: "text" },
       {
         name: "decisionMethod",
         label: "Decision Method",
@@ -180,60 +144,53 @@ export const reportTemplates: ReportTemplate[] = [
         placeholder: "Unanimous / Majority Vote / Other",
         placeholderSi: "ඒකමතිකව / බහුතර ඡන්දයෙන් / වෙනත්",
       },
-      {
-        name: "effectiveDate",
-        label: "Effective Appointment / Change Date",
-        labelSi: "පත්වීම හෝ වෙනස්වීම ක්‍රියාත්මක වන දිනය",
-        type: "date",
-      },
-      {
-        name: "termDuration",
-        label: "Term Duration",
-        labelSi: "ධුර කාලය",
-        type: "text",
-        placeholder: "Example: 2026 - 2027",
-        placeholderSi: "උදා: 2026 - 2027",
-      },
-      {
-        name: "reason",
-        label: "Reason for Change",
-        labelSi: "වෙනස්වීමට හේතුව",
-        type: "textarea",
-        rows: 3,
-      },
-      {
-        name: "decisionDetails",
-        label: "Meeting Decision & Resolution",
-        labelSi: "රැස්වීමේ තීරණය සහ යෝජනාව",
-        type: "textarea",
-        rows: 5,
-        required: false,
-      },
-      {
-        name: "additionalNotes",
-        label: "Additional Notes",
-        labelSi: "අමතර සටහන්",
-        type: "textarea",
-        rows: 3,
-      },
-      {
-        name: "chairpersonName",
-        label: "Chairperson Name",
-        labelSi: "සභාපතිගේ නම",
-        type: "text",
-      },
-      {
-        name: "secretaryName",
-        label: "Secretary Name",
-        labelSi: "ලේකම්ගේ නම",
-        type: "text",
-      },
-      {
-        name: "confirmationDate",
-        label: "Confirmation Date",
-        labelSi: "තහවුරු කළ දිනය",
-        type: "date",
-      },
+      { name: "effectiveDate", label: "Effective Appointment / Change Date", labelSi: "පත්වීම හෝ වෙනස්වීම ක්‍රියාත්මක වන දිනය", type: "date" },
+      { name: "termDuration", label: "Term Duration", labelSi: "ධුර කාලය", type: "text", placeholder: "Example: 2026 - 2027", placeholderSi: "උදා: 2026 - 2027" },
+      { name: "reason", label: "Reason for Change", labelSi: "වෙනස්වීමට හේතුව", type: "textarea", rows: 3 },
+      { name: "decisionDetails", label: "Meeting Decision & Resolution", labelSi: "රැස්වීමේ තීරණය සහ යෝජනාව", type: "textarea", rows: 5, required: false },
+      { name: "additionalNotes", label: "Additional Notes", labelSi: "අමතර සටහන්", type: "textarea", rows: 3 },
+      { name: "chairpersonName", label: "Chairperson Name", labelSi: "සභාපතිගේ නම", type: "text" },
+      { name: "secretaryName", label: "Secretary Name", labelSi: "ලේකම්ගේ නම", type: "text" },
+      { name: "confirmationDate", label: "Confirmation Date", labelSi: "තහවුරු කළ දිනය", type: "date" },
+    ],
+  },
+
+  // Monthly Meeting Report
+  {
+    id: "monthly_meeting",
+    title: "Monthly Meeting Report",
+    titleSi: "මාසික රැස්වීම් වාර්තාව",
+    description: "Official record of monthly society meetings.",
+    descriptionSi: "සමාජයේ මාසික රැස්වීම් පිළිබඳ නිල වාර්තාව.",
+    icon: "CalendarCheck",
+    fields: [
+      { name: "meetingName", label: "Meeting Name", labelSi: "රැස්වීමේ නම", type: "text" },
+      { name: "meetingDate", label: "Meeting Date", labelSi: "රැස්වීම පැවැත්වූ දිනය", type: "date" },
+      { name: "venue", label: "Meeting Venue", labelSi: "රැස්වීම පැවැත්වූ ස්ථානය", type: "text" },
+      { name: "chairperson", label: "Chairperson", labelSi: "සභාපති", type: "text" },
+      { name: "attendees", label: "Attendees", labelSi: "සහභාගී වූ සාමාජිකයන්", type: "textarea", rows: 4 },
+      { name: "discussionPoints", label: "Discussion Points", labelSi: "සාකච්ඡා කළ කරුණු", type: "textarea", rows: 5 },
+      { name: "decisions", label: "Decisions & Proposals", labelSi: "තීරණ සහ යෝජනා", type: "textarea", rows: 5 },
+      { name: "nextMeetingDate", label: "Next Meeting Date", labelSi: "ඊළඟ රැස්වීම පැවැත්වෙන දිනය", type: "date" },
+    ],
+  },
+
+  // Membership Application
+  {
+    id: "membership_application",
+    title: "Membership Application",
+    titleSi: "සාමාජිකත්ව අයදුම්පත්‍රය",
+    description: "New member registration application form.",
+    descriptionSi: "නව සාමාජිකයන් ලියාපදිංචි කිරීමේ අයදුම්පත්‍රය.",
+    icon: "UserPlus",
+    fields: [
+      { name: "fullName", label: "Full Name", labelSi: "සම්පූර්ණ නම", type: "text" },
+      { name: "address", label: "Permanent Address", labelSi: "ස්ථිර ලිපිනය", type: "textarea", rows: 2 },
+      { name: "nic", label: "National Identity Card Number", labelSi: "ජාතික හැඳුනුම්පත් අංකය", type: "text" },
+      { name: "dateOfBirth", label: "Date of Birth", labelSi: "උපන් දිනය", type: "date" },
+      { name: "phone", label: "Telephone Number", labelSi: "දුරකථන අංකය", type: "text" },
+      { name: "occupation", label: "Occupation / Education Status", labelSi: "රැකියාව / අධ්‍යාපන තත්වය", type: "text" },
+      { name: "applicationDate", label: "Application Date", labelSi: "දිනය", type: "date" },
     ],
   },
 ];

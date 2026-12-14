@@ -12,6 +12,9 @@ import {
 import { reportTemplates } from "../lib/reportTemplates";
 import type { ReportData } from "../lib/reportTypes";
 
+import MembershipApplication from "./templates/MembershipApplication/MembershipApplication";
+import type { MembershipData } from "./templates/MembershipApplication/MembershipApplication";
+
 type Props = {
   data: ReportData;
   onChange: (data: ReportData) => void;
@@ -19,18 +22,15 @@ type Props = {
   saving?: boolean;
 };
 
-// Convert saved dates into the format required by HTML date inputs.
 function normalizeDate(value: string | undefined): string {
   if (!value) return "";
 
   const trimmed = value.trim();
 
-  // Already YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     return trimmed;
   }
 
-  // Convert MM/DD/YYYY
   const usDate = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
 
   if (usDate) {
@@ -78,14 +78,60 @@ export default function ReportEditor({
     });
   };
 
+  // Membership Application data mapping
+  const membershipData: MembershipData = {
+    fullName: data.values.fullName || "",
+    address: data.values.address || "",
+    nic: data.values.nic || "",
+    dateOfBirth: normalizeDate(data.values.dateOfBirth),
+    phone: data.values.phone || "",
+    occupation: data.values.occupation || "",
+    applicationDate: normalizeDate(data.values.applicationDate),
+  };
+
+  const updateMembershipData = (updated: MembershipData) => {
+    onChange({
+      ...data,
+      values: {
+        ...data.values,
+        ...updated,
+      },
+    });
+  };
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSave();
+  };
+
+  // Membership Application Editor
+  if (data.templateId === "membership_application") {
+    return (
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <MembershipApplication
+          data={membershipData}
+          onChange={updateMembershipData}
+        />
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-[#D9A441] px-6 py-3 text-sm font-bold text-black transition hover:bg-[#edbd60] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Save className="mr-2 inline" size={17} />
+
+            {saving
+              ? "සුරකිමින්..."
+              : "අයදුම්පත්‍රය සුරකින්න"}
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave();
-      }}
-      className="space-y-6"
-    >
+    <form onSubmit={handleSubmit} className="space-y-6">
       <div className="rounded-2xl border border-[#D9A441]/20 bg-[#111] p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
           <div className="rounded-xl bg-[#D9A441]/10 p-3 text-[#D9A441]">
@@ -115,7 +161,6 @@ export default function ReportEditor({
                 updateDetails("clubName", event.target.value)
               }
               placeholder="Brave Heart Youth Club"
-              required
             />
           </label>
 
@@ -130,7 +175,6 @@ export default function ReportEditor({
                 updateDetails("title", event.target.value)
               }
               placeholder={isSinhala ? template.titleSi : template.title}
-              required
             />
           </label>
 

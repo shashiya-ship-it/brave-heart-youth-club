@@ -54,8 +54,14 @@ export default function MembershipReport({ data }: Props) {
     },
   ];
 
+  const total = Number(data.values.totalMembers);
+  const active = Number(data.values.activeMembers);
+
+  const activityRate =
+    total > 0 ? Math.min(100, (active / total) * 100) : 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 text-gray-900">
       <div className="grid grid-cols-2 gap-3">
         {stats.map((item) => {
           const Icon = item.icon;
@@ -64,14 +70,17 @@ export default function MembershipReport({ data }: Props) {
           return (
             <div
               key={item.key}
-              className="rounded-xl border border-white/10 bg-black/20 p-4"
+              className="break-inside-avoid rounded-xl border border-[#D9A441]/40 bg-white p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-white/45">{item.label}</p>
-                <Icon size={18} className="shrink-0 text-[#D9A441]" />
+                <p className="text-xs font-semibold text-gray-600">
+                  {item.label}
+                </p>
+
+                <Icon size={18} className="shrink-0 text-[#B88624]" />
               </div>
 
-              <p className="mt-3 text-2xl font-black text-[#F5F1E8]">
+              <p className="mt-3 text-2xl font-black text-gray-900">
                 {value || "—"}
               </p>
             </div>
@@ -80,45 +89,29 @@ export default function MembershipReport({ data }: Props) {
       </div>
 
       {data.values.totalMembers && data.values.activeMembers && (
-        <div className="rounded-xl border border-[#D9A441]/20 bg-[#D9A441]/5 p-5">
-          <div className="flex items-center gap-2 text-[#D9A441]">
+        <div className="break-inside-avoid rounded-xl border border-[#D9A441]/50 bg-[#FFF9EA] p-5">
+          <div className="flex items-center gap-2 text-[#9A6B12]">
             <TrendingUp size={18} />
+
             <h3 className="font-bold">
               {isSinhala ? "සාමාජික සක්‍රීයත්වය" : "Member Activity Rate"}
             </h3>
           </div>
 
-          <p className="mt-3 text-3xl font-black text-[#F5F1E8]">
-            {Number(data.values.totalMembers) > 0
-              ? `${(
-                  (Number(data.values.activeMembers) /
-                    Number(data.values.totalMembers)) *
-                  100
-                ).toFixed(1)}%`
-              : "—"}
+          <p className="mt-3 text-3xl font-black text-gray-900">
+            {total > 0 ? `${activityRate.toFixed(1)}%` : "—"}
           </p>
 
-          <p className="mt-1 text-xs text-white/40">
+          <p className="mt-1 text-xs leading-5 text-gray-600">
             {isSinhala
               ? "මුළු සාමාජිකයන්ගෙන් සක්‍රීය සාමාජිකයන්ගේ ප්‍රතිශතය"
               : "Percentage of active members among total members"}
           </p>
 
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-200">
             <div
               className="h-full rounded-full bg-[#D9A441]"
-              style={{
-                width: `${
-                  Number(data.values.totalMembers) > 0
-                    ? Math.min(
-                        100,
-                        (Number(data.values.activeMembers) /
-                          Number(data.values.totalMembers)) *
-                          100
-                      )
-                    : 0
-                }%`,
-              }}
+              style={{ width: `${activityRate}%` }}
             />
           </div>
         </div>
@@ -132,13 +125,13 @@ export default function MembershipReport({ data }: Props) {
         return (
           <section
             key={section.key}
-            className="rounded-xl border border-white/10 bg-black/20 p-5"
+            className="break-inside-avoid rounded-xl border border-[#D9A441]/40 bg-white p-5"
           >
-            <h3 className="mb-3 font-bold text-[#D9A441]">
+            <h3 className="mb-3 border-b border-[#D9A441]/30 pb-2 font-bold text-[#9A6B12]">
               {isSinhala ? section.titleSi : section.title}
             </h3>
 
-            <p className="whitespace-pre-wrap text-sm leading-7 text-white/65">
+            <p className="whitespace-pre-wrap text-sm leading-7 text-gray-800">
               {value}
             </p>
           </section>

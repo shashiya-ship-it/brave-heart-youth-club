@@ -16,26 +16,27 @@ type Props = {
 
 export default function MonthlyActivityReport({ data }: Props) {
   const isSinhala = data.language === "si";
+  const values = data.values || {};
 
   const stats = [
     {
       label: isSinhala ? "මාසය" : "Month",
-      value: data.values.month,
+      value: values.month,
       icon: CalendarDays,
     },
     {
       label: isSinhala ? "රැස්වීම්" : "Meetings Held",
-      value: data.values.meetingCount,
+      value: values.meetingCount,
       icon: ClipboardList,
     },
     {
       label: isSinhala ? "ක්‍රියාකාරකම්" : "Activities Held",
-      value: data.values.activityCount,
+      value: values.activityCount,
       icon: Target,
     },
     {
       label: isSinhala ? "සහභාගී වූ පිරිස" : "Participants",
-      value: data.values.participants,
+      value: values.participants,
       icon: Users,
     },
   ];
@@ -59,49 +60,59 @@ export default function MonthlyActivityReport({ data }: Props) {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <div className="space-y-5 text-gray-900">
+
+      {/* Monthly Statistics */}
+      <div className="grid grid-cols-2 gap-3">
         {stats.map((item) => {
           const Icon = item.icon;
 
           return (
             <div
               key={item.label}
-              className="rounded-xl border border-white/10 bg-black/20 p-4"
+              className="min-w-0 break-inside-avoid rounded-xl border border-gray-300 bg-white p-4"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-white/45">{item.label}</span>
-                <Icon size={17} className="text-[#D9A441]" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-gray-600">
+                  {item.label}
+                </span>
+
+                <Icon
+                  size={18}
+                  className="shrink-0 text-[#B8892E]"
+                />
               </div>
 
-              <p className="mt-3 break-words text-xl font-black text-[#F5F1E8]">
-                {item.value || "—"}
+              <p className="mt-3 break-words text-xl font-black text-gray-900">
+                {item.value?.trim() || "—"}
               </p>
             </div>
           );
         })}
       </div>
 
+      {/* Activity Details */}
       {sections.map((section) => {
-        const value = data.values[section.key];
+        const value = values[section.key];
 
         if (!value?.trim()) return null;
 
         return (
           <section
             key={section.key}
-            className="rounded-xl border border-white/10 bg-black/20 p-5"
+            className="break-inside-avoid rounded-xl border border-gray-300 bg-white p-5"
           >
-            <h3 className="mb-3 font-bold text-[#D9A441]">
+            <h3 className="mb-3 border-b border-gray-200 pb-2 font-bold text-[#946713]">
               {isSinhala ? section.titleSi : section.title}
             </h3>
 
-            <p className="whitespace-pre-wrap text-sm leading-7 text-white/65">
+            <p className="whitespace-pre-wrap break-words text-sm leading-7 text-gray-800">
               {value}
             </p>
           </section>
         );
       })}
+
     </div>
   );
 }

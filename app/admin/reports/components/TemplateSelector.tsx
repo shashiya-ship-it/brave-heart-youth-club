@@ -4,10 +4,12 @@
 import {
   FileText,
   CalendarDays,
+  CalendarCheck,
   Wallet,
   Trophy,
   Users,
   Crown,
+  UserPlus,
   ArrowRight,
 } from "lucide-react";
 
@@ -20,31 +22,37 @@ type Props = {
   onSelect: (templateId: ReportType) => void;
 };
 
-const icons = {
+const icons: Record<ReportType, React.ElementType> = {
   annual: FileText,
   monthly: CalendarDays,
   financial: Wallet,
   event: Trophy,
   membership: Users,
   leadership: Crown,
+  monthly_meeting: CalendarCheck,
+  membership_application: UserPlus,
 };
 
 const descriptionsSi: Record<ReportType, string> = {
   annual: "වසර පුරා සමාජයේ සිදුකළ ක්‍රියාකාරකම් සහ ලබාගත් ජයග්‍රහණ.",
-  monthly: "මාසික රැස්වීම්, ක්‍රියාකාරකම් සහ සාමාජික සහභාගීත්වය.",
+  monthly: "මාසික ක්‍රියාකාරකම් සහ සාමාජික සහභාගීත්වය.",
   financial: "සමාජයේ ආදායම්, වියදම් සහ මූල්‍ය ශේෂය.",
   event: "සමාජයේ වැඩසටහන්, උත්සව සහ ව්‍යාපෘති පිළිබඳ විස්තර.",
   membership: "සමාජ සාමාජිකත්ව තොරතුරු සහ සාමාජික වෙනස්කම්.",
   leadership: "සමාජයේ නායකත්ව පත්කිරීම්, යෝජනා, ස්ථිර කිරීම් සහ තනතුරු වෙනස්වීම්.",
+  monthly_meeting: "සමාජයේ මාසික රැස්වීම්, සාකච්ඡා, තීරණ සහ යෝජනා පිළිබඳ වාර්තාව.",
+  membership_application: "නව සාමාජිකයන් ලියාපදිංචි කිරීම සඳහා භාවිතා කරන අයදුම්පත්‍රය.",
 };
 
 const descriptionsEn: Record<ReportType, string> = {
   annual: "Activities carried out and achievements gained by the club throughout the year.",
-  monthly: "Monthly meetings, activities and member participation.",
+  monthly: "Monthly activities and member participation.",
   financial: "Club income, expenses and financial balance.",
   event: "Details of club programs, events and projects.",
   membership: "Club membership information and membership changes.",
   leadership: "Official leadership appointments, nominations, confirmations and position changes.",
+  monthly_meeting: "Official record of monthly meetings, discussions, decisions and proposals.",
+  membership_application: "Application form for registering new club members.",
 };
 
 export default function TemplateSelector({
